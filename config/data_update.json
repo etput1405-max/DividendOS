@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "history_target_years": 2,
+  "backfill_chunk_days": 7,
+  "history_bootstrap_target_companies": 300,
+  "targeted_company_batch_size": 5,
+  "providers": {
+    "jquants": {
+      "expected_lag_days": 84,
+      "maximum_calls_per_minute": 5,
+      "request_interval_seconds": 13,
+      "target_history_calendar_days": 365
+    },
+    "edinet": {
+      "normal_lookback_calendar_days": 3,
+      "maximum_annual_reports_per_run": 300,
+      "historical_priority_universe_size": 300,
+      "maximum_archive_bytes": 50000000
+    }
+  },
+  "history_readiness": {
+    "minimum_price_observations": 200,
+    "minimum_fiscal_year_periods": 2
+  },
+  "notes": [
+    "A normal update always evaluates the latest as_of date.",
+    "The J-Quants Free entitlement is treated as two years with an 84-day expected delay.",
+    "When history is incomplete, one bounded backward chunk is acquired per run.",
+    "A bounded company batch uses official code-filtered history endpoints before full-universe coverage expansion.",
+    "EDINET uses the same bounded historical window and prioritizes high positive forecast-yield coverage without changing scores.",
+    "Missing provider data is preserved as missing and is never sample-filled."
+  ]
+}

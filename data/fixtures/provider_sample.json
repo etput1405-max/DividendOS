@@ -1,0 +1,36 @@
+{
+  "fixture": true,
+  "license": "project-authored-synthetic",
+  "source_as_of": "2025-01-01",
+  "listed_companies": [
+    {
+      "code": "SAMPLE1",
+      "company_name": "Synthetic Income Company",
+      "instrument_type": "common_stock",
+      "sector": "synthetic",
+      "industry": "synthetic",
+      "scoring_model": "unsupported",
+      "model_version": null,
+      "supported": false,
+      "unsupported_reason": "Synthetic fixture; no approved production scoring model"
+    }
+  ],
+  "daily_prices": [
+    {
+      "code": "SAMPLE1",
+      "date": "2025-01-01",
+      "close": 1000.0,
+      "adjusted_close": 1000.0
+    }
+  ],
+  "financials": [
+    {
+      "code": "SAMPLE1",
+      "period_end": "2024-12-31",
+      "revenue": 1000000,
+      "operating_profit": 100000,
+      "net_income": 70000,
+      "eps": 70.0
+    }
+  ]
+}

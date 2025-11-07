@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "rule_version": "dividendos-evaluation-v2.0.0",
+  "scoring_effect": "none",
+  "investment_hold_levels": ["critical", "high"],
+  "allowed_levels": ["low", "medium", "high", "critical"],
+  "rules": [
+    {"id": "payout_ratio_high", "level": "high", "operator": "gt", "threshold": 1.0},
+    {"id": "dividend_cut", "level": "high", "operator": "lte", "threshold": -0.2},
+    {"id": "equity_ratio_low", "level": "high", "operator": "lt", "threshold": 0.2},
+    {"id": "negative_cfo_consecutive_years", "level": "high", "operator": "gte", "threshold": 2},
+    {"id": "net_income_decline", "level": "medium", "operator": "lte", "threshold": -0.3},
+    {"id": "stale_price_days", "level": "medium", "operator": "gt", "threshold": 7},
+    {"id": "stale_financial_days", "level": "medium", "operator": "gt", "threshold": 450},
+    {"id": "correction_or_restatement", "level": "medium", "operator": "eq", "threshold": true},
+    {"id": "limited_valuation_history", "level": "medium", "operator": "lt", "threshold": 3},
+    {"id": "severe_price_drawdown", "level": "medium", "operator": "lte", "threshold": -0.4}
+  ]
+}

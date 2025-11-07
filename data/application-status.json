@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "as_of": null,
+  "generated_at": null,
+  "source": "public-methodology-only",
+  "rule_version": "dividendos-evaluation-v1.0.0",
+  "ranking_status": "private_data_not_available",
+  "evaluated_count": 0,
+  "eligible_count": 0,
+  "ineligible_reason_counts": {},
+  "data_quality": {
+    "warning_count": 1,
+    "warning_codes": {
+      "PRIVATE_REAL_DATA_NOT_AVAILABLE": 1
+    }
+  },
+  "companies": []
+}

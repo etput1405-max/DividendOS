@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
+data/private/
+data/raw/
+data/normalized/
+data/derived/
+data/quarantine/
+data/published/private/
+reports/
+jquants-api.toml
+dist/
