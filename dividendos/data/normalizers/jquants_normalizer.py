@@ -49,6 +49,16 @@ def _decimal(record: Mapping[str, Any], key: str) -> Decimal | None:
         raise ValueError(f"invalid decimal in J-Quants field {key}") from exc
 
 
+def _first_decimal(
+    record: Mapping[str, Any],
+    *keys: str,
+) -> Decimal | None:
+    for key in keys:
+        if key in record:
+            return _decimal(record, key)
+    return None
+
+
 def _flag_decimal(record: Mapping[str, Any], key: str) -> Decimal | None:
     text = _text(record, key).lower()
     if text in MISSING_TEXT:
@@ -224,6 +234,7 @@ class JQuantsNormalizer:
         warnings: list[DataQualityWarning],
     ) -> list[PriceHistory]:
         grouped: dict[str, list[PricePoint]] = defaultdict(list)
+        adjusted_fallback_reported = False
         for row_number, record in enumerate(
             snapshot.records_for("daily_prices"), start=1
         ):
@@ -232,17 +243,49 @@ class JQuantsNormalizer:
                 if not company_id:
                     raise ValueError("Code is required")
                 price_date = _date(record, "Date")
+                raw_basis = any(
+                    key in record
+                    for key in ("O", "H", "L", "C", "Vo", "Open", "Close")
+                )
+                if raw_basis:
+                    open_value = _first_decimal(record, "O", "Open")
+                    high_value = _first_decimal(record, "H", "High")
+                    low_value = _first_decimal(record, "L", "Low")
+                    close_value = _first_decimal(record, "C", "Close")
+                    volume_value = _first_decimal(record, "Vo", "Volume")
+                    source_prefix = "price-unadjusted"
+                else:
+                    open_value = _first_decimal(record, "AdjO", "AdjustmentOpen")
+                    high_value = _first_decimal(record, "AdjH", "AdjustmentHigh")
+                    low_value = _first_decimal(record, "AdjL", "AdjustmentLow")
+                    close_value = _first_decimal(record, "AdjC", "AdjustmentClose")
+                    volume_value = _first_decimal(record, "AdjVo", "AdjustmentVolume")
+                    source_prefix = "price-adjusted-fallback"
+                    if not adjusted_fallback_reported:
+                        warnings.append(
+                            DataQualityWarning(
+                                code="JQUANTS_UNADJUSTED_PRICE_MISSING",
+                                message=(
+                                    "J-Quants response omitted unadjusted OHLC; "
+                                    "adjusted fallback is stored but Evaluation v2 rejects it"
+                                ),
+                                dataset="daily_prices",
+                                state=DataState.MISSING,
+                                provider_id=snapshot.provider_id,
+                            )
+                        )
+                        adjusted_fallback_reported = True
                 grouped[company_id].append(
                     PricePoint(
                         date=price_date,
-                        open=_decimal(record, "AdjO"),
-                        high=_decimal(record, "AdjH"),
-                        low=_decimal(record, "AdjL"),
-                        close=_decimal(record, "AdjC"),
-                        volume=_decimal(record, "AdjVo"),
+                        open=open_value,
+                        high=high_value,
+                        low=low_value,
+                        close=close_value,
+                        volume=volume_value,
                         source=_source(
                             snapshot,
-                            f"price:{_text(record, 'Date')}:{_text(record, 'Code')}",
+                            f"{source_prefix}:{_text(record, 'Date')}:{_text(record, 'Code')}",
                         ),
                     )
                 )

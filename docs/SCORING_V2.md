@@ -35,8 +35,9 @@ For a requested `as_of` date:
 7. determine ranking eligibility and investment state;
 8. calculate the optional 0–100 Investment Priority Index for presentation.
 
-A company is formally ranking-eligible only when no Hard Exclusion is triggered
-or unresolved and both constitutional scores are calculable.
+A company is ranking-eligible when no Hard Exclusion is confirmed and both
+constitutional scores are complete or meet the approved provisional-coverage
+floor. Unresolved checks remain visible as `要確認`; they are not proof of safety.
 
 ## 3. Company Quality — 600 points
 
@@ -169,9 +170,10 @@ set the presentation state to `investment_hold` without changing any score.
 Medium and low warnings remain visible. No detected warning means
 `none_detected`; it never proves that no risk exists.
 
-Hard Exclusion states are `triggered`, `not_triggered`, or `unknown`.
-`triggered` and `unknown` are both ranking-ineligible. Unknown evidence is never
-silently treated as safe.
+Hard Exclusion states are `triggered`, `not_triggered`, or `unknown`. Only a
+traceable `triggered` result is ranking-ineligible. Unknown evidence is never
+silently treated as safe; it produces the `要確認` state and lists every
+unresolved item.
 
 ## 8. Ranking and tie-breaks
 
@@ -187,15 +189,13 @@ Eligible companies sort by:
 Risk never participates as a numerical tie-break. A high/critical warning is
 shown as investment hold even if the numerical rank is high.
 
-### 8.1 Research queue
+### 8.1 Decision states in one ranking
 
-When formal eligibility is blocked only because required evidence remains
-unresolved, the private UI may show a separate research queue. A research
-candidate must have both constitutional scores and the Priority Index, and must
-not have a triggered Hard Exclusion. Its position is prefixed with `R`, its
-`evidence_required` or hold state is shown, and the formal eligible count
-remains visible. Research positions are not persisted as formal ranks and are
-not recommendations. See ADR-0017.
+The production UI uses one ranking and distinguishes `投資候補`, `条件付き候補`,
+`要確認`, `投資保留`, and `除外`. Confirmed Hard Exclusion is the only pre-rank
+removal. Confirmed high/critical Risk takes the `投資保留` label without score
+subtraction. Unknown Hard Exclusion checks take `要確認`. Provisional coverage
+without unresolved exclusion takes `条件付き候補`.
 
 ## 9. Alerts
 
@@ -214,7 +214,14 @@ an adapter extension and is not required for local operation.
 
 ## 10. Missing data, scope, and confidence
 
-- A missing required metric makes its constitutional score `not_calculable`.
+- A missing metric remains missing and is never assigned zero. A dimension may
+  be marked `provisional` when available metric weight is at least 65% of
+  Company Quality or 70% of Buying Opportunity. Its displayed provisional
+  score is `available points / available maximum * dimension maximum`.
+- Below the coverage floor, the dimension and Priority Index are
+  `not_calculable`.
+- Data confidence is available metric weight divided by 1,000 and is displayed
+  with the unresolved metric list.
 - A missing fair-value method is omitted; fewer than two valid methods makes
   the range unavailable.
 - A missing or stale source is shown with provider, basis date, retrieved time,
@@ -226,6 +233,12 @@ an adapter extension and is not required for local operation.
   unit, unresolved split adjustment, or stale-as-current substitution.
 
 ## 11. Point-in-time and bias controls
+
+J-Quants unadjusted OHLC is used with contemporaneous per-share financial facts.
+Retroactively adjusted price records are not used because their share basis may
+include a corporate action that was not effective or known at the evaluation
+date. For the Free profile, J-Quants points later than `as_of - 84 days` are
+excluded and the resulting basis date and lag are displayed. See ADR-0019.
 
 Every calculation uses records whose disclosure/effective time is no later than
 the evaluation time. Corrections supersede earlier records only from the

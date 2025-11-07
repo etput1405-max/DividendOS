@@ -36,17 +36,22 @@ def investment_state(
 ) -> str:
     if any(item.status == "triggered" for item in evaluation.hard_exclusions):
         return "hard_excluded"
-    if any(item.status == "unknown" for item in evaluation.hard_exclusions):
-        return "evidence_required"
-    if evaluation.arithmetic_total is None:
-        return "not_calculable"
     hold_levels = set(config["investment_state"]["hold_risk_levels"])
     if any(
         warning.active and warning.level in hold_levels
         for warning in evaluation.risks
     ):
         return "investment_hold"
-    return "reviewable"
+    if evaluation.arithmetic_total is None:
+        return "not_calculable"
+    if any(item.status == "unknown" for item in evaluation.hard_exclusions):
+        return "evidence_required"
+    if "provisional" in {
+        evaluation.company_quality.status,
+        evaluation.buying_opportunity.status,
+    }:
+        return "conditional_candidate"
+    return "investment_candidate"
 
 
 def decision_label(
@@ -59,6 +64,7 @@ def decision_label(
         "evidence_required": "要確認",
         "not_calculable": "算定不能",
         "investment_hold": "投資保留",
+        "conditional_candidate": "条件付き候補",
     }
     if state in state_labels:
         return state, state_labels[state]
@@ -92,19 +98,42 @@ def score_facets(
         calculated = [
             metric for metric in component_metrics if metric.points is not None
         ]
+        available_maximum = sum(
+            (metric.maximum for metric in calculated),
+            ZERO,
+        )
+        available_points = sum(
+            (metric.points or ZERO for metric in calculated),
+            ZERO,
+        )
         points = (
-            sum((metric.points or ZERO for metric in calculated), ZERO)
-            if len(calculated) == len(component_metrics) and component_metrics
+            (available_points / available_maximum * maximum).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP,
+            )
+            if available_maximum > ZERO
             else None
         )
+        complete = bool(component_metrics) and len(calculated) == len(component_metrics)
         result.append(
             {
                 "id": component_id,
                 "label": str(component["label"]),
                 "points": points,
                 "maximum": maximum,
+                "available_maximum": available_maximum,
+                "coverage": (
+                    (available_maximum / maximum).quantize(
+                        Decimal("0.001"),
+                        rounding=ROUND_HALF_UP,
+                    )
+                    if maximum > ZERO
+                    else ZERO
+                ),
                 "status": (
                     "calculated"
+                    if points is not None and complete
+                    else "provisional"
                     if points is not None
                     else "not_calculable"
                 ),
@@ -118,7 +147,10 @@ def data_confidence(evaluation: CompanyEvaluation) -> Decimal:
         evaluation.company_quality.metrics
         + evaluation.buying_opportunity.metrics
     )
-    maximum = sum((metric.maximum for metric in metrics), ZERO)
+    maximum = (
+        evaluation.company_quality.maximum
+        + evaluation.buying_opportunity.maximum
+    )
     if maximum <= 0:
         return ZERO
     covered = sum(
@@ -130,3 +162,15 @@ def data_confidence(evaluation: CompanyEvaluation) -> Decimal:
         rounding=ROUND_HALF_UP,
     )
 
+
+def data_confidence_label(
+    evaluation: CompanyEvaluation,
+    config: Mapping[str, Any],
+) -> str:
+    confidence = data_confidence(evaluation)
+    section = config["data_confidence"]
+    if confidence >= Decimal(str(section["high_minimum"])):
+        return str(section["labels"]["high"])
+    if confidence >= Decimal(str(section["medium_minimum"])):
+        return str(section["labels"]["medium"])
+    return str(section["labels"]["low"])

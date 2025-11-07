@@ -91,6 +91,7 @@
               <span>最終評価日</span>
               <strong id="ranking-as-of">読込中</strong>
               <small id="ranking-source">—</small>
+              <small id="ranking-price-basis">株価基準日を確認中</small>
             </div>
           </div>
 
@@ -122,7 +123,8 @@
             <label class="field compact">判断状態
               <select id="ranking-state">
                 <option value="all">すべて</option>
-                <option value="formal">正式適格のみ</option>
+                <option value="investment_candidate">投資候補</option>
+                <option value="conditional_candidate">条件付き候補</option>
                 <option value="evidence_required">要確認</option>
                 <option value="investment_hold">投資保留</option>
               </select>
@@ -132,7 +134,7 @@
             </label>
           </section>
 
-          <div class="truth-note"><strong>架空値を表示しません</strong><span>Hard Exclusionまたは必須証拠未確認の銘柄は正式ランキングへ入りません。R付き順位は未確認証拠を残した調査候補であり、正式順位や推奨ではありません。</span></div>
+          <div class="truth-note"><strong>架空値を表示しません</strong><span>一次情報で確認済みのHard Exclusionだけを除外します。未確認項目や欠損値は、要確認・データ信頼度・未取得として明示します。</span></div>
           <div class="ranking-summary" id="ranking-summary" role="status"></div>
 
           <section class="panel ranking-table-panel">

@@ -82,6 +82,7 @@ export function productionRanking(companies, filters = {}) {
   const needle = String(search).trim().toLocaleLowerCase("ja");
   const minimum = Number.isFinite(minimumYield) ? minimumYield : null;
   return [...(companies ?? [])]
+    .filter((company) => company?.eligible === true)
     .filter((company) => !isHardExcluded(company))
     .filter((company) => priorityFor(company) !== null)
     .filter((company) => (

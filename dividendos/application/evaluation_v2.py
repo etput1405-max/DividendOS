@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Mapping
 
@@ -44,6 +44,39 @@ from .evaluation_v1 import (
 RULE_VERSION = "dividendos-evaluation-v2.0.0"
 
 
+def _policy_price_history(
+    dataset: CanonicalDataset,
+    company_id: str,
+    as_of: date,
+    config: Mapping[str, Any],
+) -> PriceHistory | None:
+    history = _price_history(dataset, company_id, as_of)
+    if history is None:
+        return None
+    policy = config["market_data_policy"]["jquants"]
+    cutoff = as_of - timedelta(days=int(policy["expected_lag_days"]))
+    required_prefix = str(policy["required_source_prefix"])
+    points = tuple(
+        point
+        for point in history.points
+        if (
+            point.source.provider_id != "jquants"
+            or (
+                point.date <= cutoff
+                and point.source.source_record_id.startswith(required_prefix)
+            )
+        )
+    )
+    if not points:
+        return None
+    return PriceHistory(
+        company_id=history.company_id,
+        currency=history.currency,
+        points=points,
+        state=history.state,
+    )
+
+
 def _validate_config(config: Mapping[str, Any]) -> None:
     if config.get("rule_version") != RULE_VERSION:
         raise ValueError("Evaluation v2 configuration rule version does not match")
@@ -63,6 +96,79 @@ def _validate_config(config: Mapping[str, Any]) -> None:
             raise ValueError(
                 f"{dimension} component maxima total {component_total}, expected {maximum}"
             )
+        coverage = _d(
+            config["provisional_scoring"]["minimum_coverage"][dimension]
+        )
+        if coverage <= ZERO or coverage > ONE:
+            raise ValueError(
+                f"{dimension} provisional coverage must be in (0, 1]"
+            )
+
+
+def _finalize_score(
+    dimension: str,
+    metrics: tuple[MetricResult, ...],
+    maximum: Decimal,
+    config: Mapping[str, Any],
+    *,
+    history_start: date | None,
+    history_end: date | None,
+    observation_count: int,
+) -> ScoreResult:
+    missing = tuple(metric.metric_id for metric in metrics if metric.points is None)
+    available = tuple(metric for metric in metrics if metric.points is not None)
+    if not missing:
+        return ScoreResult(
+            dimension,
+            "calculated",
+            _round(sum((metric.points or ZERO) for metric in metrics)),
+            maximum,
+            metrics,
+            None,
+            history_start,
+            history_end,
+            observation_count,
+        )
+    available_maximum = sum((metric.maximum for metric in available), ZERO)
+    coverage_floor = _d(
+        config["provisional_scoring"]["minimum_coverage"][dimension]
+    )
+    coverage = available_maximum / maximum if maximum > ZERO else ZERO
+    reason = "Missing required metrics: " + ", ".join(missing)
+    if available_maximum <= ZERO or coverage < coverage_floor:
+        return ScoreResult(
+            dimension,
+            "not_calculable",
+            None,
+            maximum,
+            metrics,
+            (
+                f"{reason}; available weight {available_maximum}/{maximum} "
+                f"is below coverage floor {coverage_floor}"
+            ),
+            history_start,
+            history_end,
+            observation_count,
+        )
+    available_points = sum((metric.points or ZERO for metric in available), ZERO)
+    normalized = min(
+        maximum,
+        _round(available_points / available_maximum * maximum),
+    )
+    return ScoreResult(
+        dimension,
+        "provisional",
+        normalized,
+        maximum,
+        metrics,
+        (
+            f"Provisional coverage {available_maximum}/{maximum}; {reason}. "
+            "Missing metrics were not assigned zero."
+        ),
+        history_start,
+        history_end,
+        observation_count,
+    )
 
 
 def _metric_values(
@@ -177,29 +283,14 @@ def company_quality(
         _score_metric(values.get(str(rule["id"])), rule)
         for rule in rules["metrics"]
     )
-    missing = tuple(metric.metric_id for metric in metrics if metric.points is None)
-    if missing:
-        return ScoreResult(
-            "company_quality",
-            "not_calculable",
-            None,
-            maximum,
-            metrics,
-            "Missing required metrics: " + ", ".join(missing),
-            years[0].period_end,
-            years[-1].period_end,
-            len(years),
-        )
-    return ScoreResult(
+    return _finalize_score(
         "company_quality",
-        "calculated",
-        _round(sum((metric.points or ZERO) for metric in metrics)),
-        maximum,
         metrics,
-        None,
-        years[0].period_end,
-        years[-1].period_end,
-        len(years),
+        maximum,
+        config,
+        history_start=years[0].period_end,
+        history_end=years[-1].period_end,
+        observation_count=len(years),
     )
 
 
@@ -576,33 +667,15 @@ def buying_opportunity(
             continue
         metric_results.append(_direct_score(timing.get(metric_id), rule))
     metrics = tuple(metric_results)
-    missing = [metric.metric_id for metric in metrics if metric.points is None]
-    if missing:
-        return (
-            ScoreResult(
-                "buying_opportunity",
-                "not_calculable",
-                None,
-                maximum,
-                metrics,
-                "Missing required metrics: " + ", ".join(missing),
-                history.points[0].date,
-                history.points[-1].date,
-                len(history.points),
-            ),
-            valuation,
-        )
     return (
-        ScoreResult(
+        _finalize_score(
             "buying_opportunity",
-            "calculated",
-            _round(sum((metric.points or ZERO) for metric in metrics)),
-            maximum,
             metrics,
-            None,
-            history.points[0].date,
-            history.points[-1].date,
-            len(history.points),
+            maximum,
+            config,
+            history_start=history.points[0].date,
+            history_end=history.points[-1].date,
+            observation_count=len(history.points),
         ),
         valuation,
     )
@@ -647,7 +720,12 @@ def evaluate_company(
 ) -> CompanyEvaluation:
     _validate_config(scoring_config)
     statements = _statements_for_company(dataset, company.company_id, as_of)
-    history = _price_history(dataset, company.company_id, as_of)
+    history = _policy_price_history(
+        dataset,
+        company.company_id,
+        as_of,
+        scoring_config,
+    )
     quality = company_quality(company, statements, scoring_config)
     opportunity, valuation = buying_opportunity(history, statements, scoring_config)
     exclusions = hard_exclusions(statements, exclusion_evidence or {})
@@ -658,17 +736,19 @@ def evaluate_company(
         reason = "Hard Exclusion triggered: " + ", ".join(
             item.rule_id for item in triggered
         )
-    elif unknown:
-        eligible = False
-        reason = "Hard Exclusion unresolved: " + ", ".join(
-            item.rule_id for item in unknown
-        )
     elif quality.total is None or opportunity.total is None:
         eligible = False
         reason = "Required score dimension is not calculable"
     else:
         eligible = True
-        reason = "All v2 eligibility conditions are satisfied"
+        if unknown:
+            reason = "Ranking included; risk evidence unresolved: " + ", ".join(
+                item.rule_id for item in unknown
+            )
+        elif "provisional" in {quality.status, opportunity.status}:
+            reason = "Ranking included with provisional data coverage"
+        else:
+            reason = "All v2 ranking conditions are satisfied"
     risks = risk_warnings(statements, history, as_of, opportunity)
     return CompanyEvaluation(
         company_id=company.company_id,

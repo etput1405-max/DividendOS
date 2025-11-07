@@ -452,13 +452,21 @@ function displayPosition(company, position) {
 
 function investmentStateLabel(company) {
   const labels = {
-    reviewable: "正式適格",
+    investment_candidate: "投資候補",
+    conditional_candidate: "条件付き候補",
     evidence_required: "要確認",
     investment_hold: "投資保留",
     not_calculable: "算定不能",
     hard_excluded: "Hard Exclusion",
   };
   return labels[company?.investment_state] || "状態未取得";
+}
+
+function confidenceText(company) {
+  const value = Number.isFinite(company?.data_confidence)
+    ? formatPercent(company.data_confidence)
+    : "未取得";
+  return `${company?.data_confidence_label || "未判定"} ${value}`;
 }
 
 function rankingCard(company, position) {
@@ -521,17 +529,23 @@ function renderRanking() {
   renderRankingAlerts();
 
   const ranked = productionRanking(state.dataset.companies, rankingFilters());
+  const newestPrice = ranked
+    .filter((company) => company?.market?.price_date)
+    .sort((left, right) => String(right.market.price_date).localeCompare(String(left.market.price_date)))[0];
+  query("#ranking-price-basis").textContent = newestPrice
+    ? `株価基準 ${formatDate(newestPrice.market.price_date)}（${newestPrice.data_freshness?.price_lag_days ?? "—"}日遅延）`
+    : "株価基準日 未取得";
   const body = query("#ranking-body");
   const cards = query("#ranking-cards");
   const summary = query("#ranking-summary");
   body.replaceChildren();
   cards.replaceChildren();
   summary.replaceChildren(
-    element("strong", "", `調査表示 ${ranked.length}社`),
+    element("strong", "", `ランキング ${ranked.length}社`),
     element(
       "span",
       "",
-      `評価 ${state.dataset.evaluated_count ?? 0}社 / 正式適格 ${state.dataset.eligible_count ?? 0}社`,
+      `評価 ${state.dataset.evaluated_count ?? 0}社 / ランキング対象 ${state.dataset.eligible_count ?? 0}社`,
     ),
   );
   if (!ranked.length) {
@@ -542,7 +556,7 @@ function renderRanking() {
       ? reasonEntries.map(([reason, count]) => `${count}社: ${reason}`).join(" / ")
       : state.dataset.ranking_status;
     const message = state.dataset.source === "private-real"
-      ? `正式ランキング適格銘柄は現在0社です。${reasonText || ""}`
+      ? `現在の取得範囲では投資優先指数を算定できる銘柄がありません。${reasonText || ""}`
       : "公開版には実データを含めません。Windows版でデータ更新を実行してください。";
     const row = document.createElement("tr");
     const cell = element("td", "empty-state", message);
@@ -592,7 +606,8 @@ function renderRanking() {
     const risk = element("td");
     risk.append(
       element("span", `risk-tag risk-${company.risk_engine.level}`, riskLabel(company.risk_engine.level)),
-      element("small", "", formatDate(company.market.price_date)),
+      element("small", "", `信頼度 ${confidenceText(company)}`),
+      element("small", "", `株価 ${formatDate(company.market.price_date)}`),
     );
     const position = element("td", "rank-number");
     position.append(
@@ -726,6 +741,13 @@ function scoreEvidenceSection(title, score, facets) {
         facet.points === null
           ? "算定不能"
           : `${formatNumber(facet.points)} / ${formatNumber(facet.maximum)}`,
+      ),
+      element(
+        "small",
+        "",
+        facet.status === "provisional"
+          ? `暫定・取得率 ${formatPercent(facet.coverage)}`
+          : "計算済み",
       ),
     );
     facetGrid.append(item);
@@ -885,7 +907,10 @@ function showCompany(company) {
     ["配当性向", formatPercent(company.market.payout_ratio)],
     ["FCF配当性向", formatPercent(company.market.fcf_payout_ratio)],
     ["割安率", formatPercent(company.valuation?.margin_of_safety)],
-    ["データ信頼度", formatPercent(company.data_confidence)],
+    ["データ信頼度", confidenceText(company)],
+    ["株価の遅延", Number.isFinite(company.data_freshness?.price_lag_days)
+      ? `${company.data_freshness.price_lag_days}日`
+      : "未取得"],
   ].forEach(([label, value]) => {
     const item = element("div");
     item.append(element("span", "", label), element("strong", "", value));
@@ -895,8 +920,8 @@ function showCompany(company) {
 
   const scores = element("div", "detail-scores");
   scores.append(
-    detailScore("企業品質", company.company_quality.total, state.scoring.company_quality.maximum),
-    detailScore("買い場", company.buying_opportunity.total, state.scoring.buying_opportunity.maximum),
+    detailScore("企業品質", company.company_quality.total, state.scoring.company_quality.maximum, company.company_quality.status),
+    detailScore("買い場", company.buying_opportunity.total, state.scoring.buying_opportunity.maximum, company.buying_opportunity.status),
   );
   const riskSection = element("section", "detail-section");
   riskSection.append(
@@ -927,7 +952,7 @@ function showCompany(company) {
   const exclusionSection = element("section", "detail-section");
   exclusionSection.append(
     element("p", "eyebrow", "HARD EXCLUSION FIRST"),
-    element("h3", "", company.eligible ? "正式ランキング適格" : "ランキング対象外"),
+    element("h3", "", `ランキング状態: ${investmentStateLabel(company)}`),
   );
   const exclusionList = element("div", "method-list");
   (company.hard_exclusions ?? []).forEach((rule) => {
@@ -994,11 +1019,12 @@ function showCompany(company) {
   query("#company-dialog").showModal();
 }
 
-function detailScore(label, value, maximum) {
+function detailScore(label, value, maximum, status) {
   const item = element("div", "detail-score");
   item.append(
     element("span", "", label),
     element("strong", "", value === null ? `算定不能 / ${maximum}` : `${value} / ${maximum}`),
+    element("small", "", status === "provisional" ? "一部未取得・暫定正規化" : ""),
   );
   return item;
 }

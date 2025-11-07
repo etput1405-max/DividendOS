@@ -37,8 +37,13 @@ def build_active_alerts(
         )
 
     for company in companies:
+        actionable = (
+            company.get("eligible") is True
+            and company.get("investment_state")
+            in {"investment_candidate", "conditional_candidate"}
+        )
         index = company.get("priority_index")
-        if company.get("eligible") is True and isinstance(index, (int, float)):
+        if actionable and isinstance(index, (int, float)):
             if index >= 80:
                 add(
                     company,
@@ -61,7 +66,7 @@ def build_active_alerts(
             else None
         )
         if (
-            company.get("eligible") is True
+            actionable
             and isinstance(price, (int, float))
             and isinstance(strong, (int, float))
             and price <= strong
@@ -74,7 +79,7 @@ def build_active_alerts(
                 "現在株価が強い買い目安価格以下です。",
             )
         elif (
-            company.get("eligible") is True
+            actionable
             and isinstance(price, (int, float))
             and isinstance(buy, (int, float))
             and price <= buy
@@ -92,7 +97,7 @@ def build_active_alerts(
             else None
         )
         if (
-            company.get("eligible") is True
+            actionable
             and isinstance(margin, (int, float))
             and margin >= 0.20
         ):

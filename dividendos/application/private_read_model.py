@@ -69,6 +69,10 @@ def _facets_for_ui(facets: list[dict[str, Any]]) -> list[dict[str, Any]]:
         item = dict(facet)
         item["points"] = _json_number(facet.get("points"))
         item["maximum"] = _json_number(facet.get("maximum"))
+        item["available_maximum"] = _json_number(
+            facet.get("available_maximum")
+        )
+        item["coverage"] = _json_number(facet.get("coverage"))
         result.append(item)
     return result
 
@@ -306,6 +310,9 @@ def build_private_read_model(
                 "data_confidence": _json_number(
                     evaluation.get("data_confidence")
                 ),
+                "data_confidence_label": evaluation.get(
+                    "data_confidence_label"
+                ),
                 "market": {
                     "price": _number(close),
                     "price_date": price.date.isoformat() if price else None,
@@ -364,6 +371,9 @@ def build_private_read_model(
                     "company_as_of": company.as_of.isoformat(),
                     "latest_price_date": (
                         price.date.isoformat() if price else None
+                    ),
+                    "price_lag_days": (
+                        (as_of - price.date).days if price else None
                     ),
                     "latest_financial_disclosed_at": evaluation.get(
                         "latest_financial_disclosed_at"

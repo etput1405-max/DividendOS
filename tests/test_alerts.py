@@ -8,7 +8,21 @@ class AlertProjectionTests(unittest.TestCase):
         companies = [
             {
                 "ticker": "1234",
-                "name": "Example",
+                "name": "Opportunity",
+                "eligible": True,
+                "investment_state": "investment_candidate",
+                "priority_index": 82.5,
+                "market": {"price": 800},
+                "valuation": {
+                    "buy_reference": 1000,
+                    "strong_buy_reference": 850,
+                    "margin_of_safety": 0.25,
+                },
+                "risk_engine": {"level": "none_detected"},
+            },
+            {
+                "ticker": "5678",
+                "name": "Hold",
                 "eligible": True,
                 "investment_state": "investment_hold",
                 "priority_index": 82.5,
@@ -75,7 +89,7 @@ class AlertProjectionTests(unittest.TestCase):
                 {
                     "ticker": "9998",
                     "name": "Evidence pending",
-                    "eligible": False,
+                    "eligible": True,
                     "investment_state": "evidence_required",
                     "risk_engine": {"level": "high"},
                 }

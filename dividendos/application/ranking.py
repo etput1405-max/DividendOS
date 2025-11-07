@@ -16,6 +16,7 @@ from dividendos.domain.serialization import to_primitive
 
 from .decision_presentation import (
     data_confidence,
+    data_confidence_label,
     decision_label,
     investment_state,
     priority_index,
@@ -177,6 +178,10 @@ def _presentation(
     value["decision_label"] = label
     value["investment_state"] = investment_state(evaluation, scoring_config)
     value["data_confidence"] = str(data_confidence(evaluation))
+    value["data_confidence_label"] = data_confidence_label(
+        evaluation,
+        scoring_config,
+    )
     value["facets"] = {
         "company_quality": to_primitive(
             score_facets(

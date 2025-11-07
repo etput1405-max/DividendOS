@@ -18,6 +18,27 @@
   "investment_state": {
     "hold_risk_levels": ["critical", "high"]
   },
+  "provisional_scoring": {
+    "minimum_coverage": {
+      "company_quality": 0.65,
+      "buying_opportunity": 0.70
+    }
+  },
+  "data_confidence": {
+    "high_minimum": 0.80,
+    "medium_minimum": 0.60,
+    "labels": {
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    }
+  },
+  "market_data_policy": {
+    "jquants": {
+      "expected_lag_days": 84,
+      "required_source_prefix": "price-unadjusted:"
+    }
+  },
   "fair_value": {
     "minimum_method_count": 2,
     "buy_reference": "conservative",

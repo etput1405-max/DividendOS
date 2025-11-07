@@ -9,7 +9,7 @@ from dividendos.application.decision_presentation import (
     investment_state,
     priority_index,
 )
-from dividendos.application.evaluation_v2 import evaluate_company
+from dividendos.application.evaluation_v2 import company_quality, evaluate_company
 from dividendos.domain import (
     CanonicalDataset,
     Company,
@@ -208,6 +208,50 @@ class EvaluationV2Tests(unittest.TestCase):
         self.assertIn("planned_zero_dividend", result.eligibility_reason)
         self.assertEqual(investment_state(result, CONFIG), "hard_excluded")
 
+    def test_unknown_hard_exclusion_is_ranked_but_labeled_for_review(self):
+        canonical = _dataset()
+        result = evaluate_company(
+            canonical,
+            canonical.companies[0],
+            as_of=date(2025, 11, 5),
+            scoring_config=CONFIG,
+            exclusion_evidence={},
+        )
+        self.assertTrue(result.eligible)
+        self.assertIsNotNone(priority_index(result, CONFIG))
+        self.assertEqual(investment_state(result, CONFIG), "evidence_required")
+        self.assertIn("risk evidence unresolved", result.eligibility_reason)
+
+    def test_missing_metrics_are_provisionally_normalized_not_zero_filled(self):
+        canonical = _dataset()
+        changed_statements = []
+        for statement in canonical.financial_statements:
+            facts = tuple(
+                fact
+                for fact in statement.facts
+                if fact.name != "dividend_per_share_annual"
+            )
+            changed_statements.append(
+                FinancialStatement(**{**statement.__dict__, "facts": facts})
+            )
+        score = company_quality(
+            canonical.companies[0],
+            tuple(changed_statements),
+            CONFIG,
+        )
+        self.assertEqual(score.status, "provisional")
+        self.assertIsNotNone(score.total)
+        missing = [metric for metric in score.metrics if metric.points is None]
+        self.assertTrue(missing)
+        self.assertTrue(all(metric.status == "missing" for metric in missing))
+        available = [metric for metric in score.metrics if metric.points is not None]
+        expected = (
+            sum(metric.points for metric in available)
+            / sum(metric.maximum for metric in available)
+            * score.maximum
+        ).quantize(Decimal("0.01"))
+        self.assertEqual(score.total, expected)
+
     def test_high_risk_holds_without_subtracting_priority_index(self):
         score_quality = ScoreResult(
             "company_quality",
@@ -262,4 +306,3 @@ class EvaluationV2Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

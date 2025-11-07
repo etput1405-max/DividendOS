@@ -87,7 +87,7 @@ test("production ranking separates research candidates without weakening Hard Ex
       ...companies[1],
       eligible: true,
       priority_index: 85,
-      investment_state: "reviewable",
+      investment_state: "investment_candidate",
       market: { ...companies[1].market, dividend_yield: 0.03 },
       valuation: { margin_of_safety: 0.1 },
       dividend_history: { consecutive_growth_years: 6 },
@@ -100,7 +100,7 @@ test("production ranking separates research candidates without weakening Hard Ex
     {
       ...companies[1],
       ticker: "C",
-      eligible: false,
+      eligible: true,
       priority_index: 90,
       investment_state: "evidence_required",
       market: { ...companies[1].market, dividend_yield: 0.05 },
@@ -114,8 +114,9 @@ test("production ranking separates research candidates without weakening Hard Ex
     ["C", "A", "B"],
   );
   assert.deepEqual(
-    productionRanking(candidates, { state: "formal" }).map((company) => company.ticker),
-    ["A", "B"],
+    productionRanking(candidates, { state: "investment_candidate" })
+      .map((company) => company.ticker),
+    ["A"],
   );
   assert.deepEqual(
     productionRanking(candidates, { state: "evidence_required" })

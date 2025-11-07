@@ -31,6 +31,11 @@ class JQuantsNormalizerTests(unittest.TestCase):
                         {
                             "Date": "2025-11-04",
                             "Code": "12340",
+                            "O": "1000",
+                            "H": "1100",
+                            "L": "900",
+                            "C": "1050",
+                            "Vo": "100",
                             "AdjO": "100",
                             "AdjH": "110",
                             "AdjL": "90",
@@ -86,7 +91,11 @@ class JQuantsNormalizerTests(unittest.TestCase):
 
         self.assertEqual(dataset.companies[0].company_id, "1234")
         self.assertEqual(dataset.companies[0].sector_code, "3650")
-        self.assertEqual(dataset.price_histories[0].points[0].close, Decimal("105"))
+        point = dataset.price_histories[0].points[0]
+        self.assertEqual(point.close, Decimal("1050"))
+        self.assertTrue(
+            point.source.source_record_id.startswith("price-unadjusted:")
+        )
         self.assertEqual(len(dataset.financial_statements), 2)
         scopes = {item.consolidation_scope for item in dataset.financial_statements}
         self.assertEqual(scopes, {"consolidated", "non_consolidated"})
