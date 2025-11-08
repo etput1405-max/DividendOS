@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "rule_version": "dividendos-evaluation-v1.0.0",
+  "rounding": "ROUND_HALF_UP",
+  "company_quality": {
+    "maximum": 600,
+    "components": ["profitability", "balance_sheet", "dividend_resilience", "capital_allocation"],
+    "legacy_fixture_components_only": true,
+    "minimum_full_year_observations": 3,
+    "minimum_span_years": 2,
+    "preferred_span_years": 5,
+    "unsupported_sector_33_codes": ["7050", "7100", "7150", "7200"],
+    "metrics": [
+      {"id": "dividend_continuity_years", "component": "dividend_resilience", "weight": 60, "mapping": "linear_high", "zero": 0, "full": 5, "required": true},
+      {"id": "dividend_cagr", "component": "dividend_resilience", "weight": 40, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "dividend_no_cut_ratio", "component": "dividend_resilience", "weight": 40, "mapping": "linear_high", "zero": 0.7, "full": 1.0, "required": true},
+      {"id": "payout_ratio", "component": "dividend_resilience", "weight": 40, "mapping": "band", "outer_low": 0.0, "full_low": 0.2, "full_high": 0.65, "outer_high": 1.0, "required": true},
+      {"id": "roe", "component": "profitability", "weight": 60, "mapping": "linear_high", "zero": 0.0, "full": 0.15, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "operating_margin", "component": "profitability", "weight": 50, "mapping": "linear_high", "zero": 0.0, "full": 0.2, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "net_margin", "component": "profitability", "weight": 20, "mapping": "linear_high", "zero": 0.0, "full": 0.1, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "positive_eps_ratio", "component": "profitability", "weight": 20, "mapping": "linear_high", "zero": 0.6, "full": 1.0, "required": true},
+      {"id": "positive_cfo_ratio", "component": "cash_generation", "weight": 30, "mapping": "linear_high", "zero": 0.6, "full": 1.0, "required": true},
+      {"id": "fcf_margin", "component": "cash_generation", "weight": 30, "mapping": "linear_high", "zero": -0.05, "full": 0.1, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "cfo_net_income", "component": "cash_generation", "weight": 30, "mapping": "linear_high", "zero": 0.5, "full": 1.2, "winsor_min": -5.0, "winsor_max": 5.0, "required": true},
+      {"id": "equity_ratio", "component": "balance_sheet", "weight": 70, "mapping": "linear_high", "zero": 0.2, "full": 0.6, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "cash_to_assets", "component": "balance_sheet", "weight": 30, "mapping": "linear_high", "zero": 0.0, "full": 0.2, "winsor_min": 0.0, "winsor_max": 1.0, "required": true},
+      {"id": "eps_cagr", "component": "growth", "weight": 35, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "sales_cagr", "component": "growth", "weight": 25, "mapping": "linear_high", "zero": -0.03, "full": 0.05, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "operating_income_cagr", "component": "growth", "weight": 20, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true}
+    ]
+  },
+  "buying_opportunity": {
+    "maximum": 400,
+    "components": ["valuation_vs_own_history", "yield_vs_own_history", "margin_of_safety"],
+    "legacy_fixture_components_only": true,
+    "preferred_history_years": 5,
+    "limited_history_below_years": 3,
+    "minimum_trading_observations": 200,
+    "minimum_distinct_disclosures": 3,
+    "metrics": [
+      {"id": "pe_own_percentile", "weight": 140, "direction": "lower", "required": true},
+      {"id": "pb_own_percentile", "weight": 100, "direction": "lower", "required": true},
+      {"id": "dividend_yield_own_percentile", "weight": 120, "direction": "higher", "required": true},
+      {"id": "fcf_yield_own_percentile", "weight": 40, "direction": "higher", "required": true}
+    ]
+  }
+}

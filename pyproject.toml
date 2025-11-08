@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dividendos"
+version = "0.5.0"
+description = "Private-first Japanese dividend investment data and evaluation pipeline"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["dividendos*"]

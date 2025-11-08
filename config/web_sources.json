@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "default_policy": "deny",
+  "max_response_bytes": 20000000,
+  "sources": [],
+  "blocked_sources": [
+    {
+      "source_id": "yahoo-finance-japan",
+      "reason": "Official help prohibits automated programmatic acquisition and reuse.",
+      "reference": "https://support.yahoo-net.jp/PccFinance/s/article/H000011276"
+    }
+  ]
+}

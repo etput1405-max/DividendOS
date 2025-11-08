@@ -1,0 +1,19 @@
+{
+  "name": "DividendOS",
+  "short_name": "DividendOS",
+  "description": "年間配当収入を中心に管理する長期配当投資OS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1210",
+  "theme_color": "#0b1210",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./assets/icons/dividendos.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dividendos.invalid/schemas/canonical-dataset.schema.json",
+  "title": "DividendOS Canonical Dataset",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "companies",
+    "price_histories",
+    "dividend_histories",
+    "financial_statements",
+    "corporate_actions",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "companies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/company"
+      }
+    },
+    "price_histories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/priceHistory"
+      }
+    },
+    "dividend_histories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dividendHistory"
+      }
+    },
+    "financial_statements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/financialStatement"
+      }
+    },
+    "corporate_actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/corporateAction"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/warning"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "decimal": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+    },
+    "state": {
+      "enum": [
+        "valid",
+        "not_applicable",
+        "missing",
+        "stale",
+        "invalid",
+        "provider_failure",
+        "unsupported"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "provider_id",
+        "source_record_id"
+      ],
+      "properties": {
+        "provider_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_record_id": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "company": {
+      "type": "object",
+      "required": [
+        "company_id",
+        "security_code",
+        "name",
+        "as_of",
+        "source",
+        "market",
+        "sector",
+        "sector_code"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "security_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "market": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sector_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "pricePoint": {
+      "type": "object",
+      "required": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "source"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "open": {
+          "$ref": "#/$defs/decimal"
+        },
+        "high": {
+          "$ref": "#/$defs/decimal"
+        },
+        "low": {
+          "$ref": "#/$defs/decimal"
+        },
+        "close": {
+          "$ref": "#/$defs/decimal"
+        },
+        "volume": {
+          "$ref": "#/$defs/decimal"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "additionalProperties": false
+    },
+    "priceHistory": {
+      "type": "object",
+      "required": [
+        "company_id",
+        "currency",
+        "points",
+        "state"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pricePoint"
+          }
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dividendEvent": {
+      "type": "object",
+      "required": [
+        "record_date",
+        "payment_date",
+        "dividend_per_share",
+        "currency",
+        "status",
+        "source"
+      ],
+      "properties": {
+        "record_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "payment_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "dividend_per_share": {
+          "$ref": "#/$defs/decimal"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dividendHistory": {
+      "type": "object",
+      "required": [
+        "company_id",
+        "events",
+        "state"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dividendEvent"
+          }
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        }
+      },
+      "additionalProperties": false
+    },
+    "financialFact": {
+      "type": "object",
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "state"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "$ref": "#/$defs/decimal"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        }
+      },
+      "additionalProperties": false
+    },
+    "financialStatement": {
+      "type": "object",
+      "required": [
+        "company_id",
+        "period_end",
+        "filing_date",
+        "accounting_standard",
+        "currency",
+        "facts",
+        "source",
+        "disclosed_at",
+        "disclosure_number",
+        "document_type",
+        "period_type",
+        "consolidation_scope",
+        "is_correction"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "period_end": {
+          "type": "string",
+          "format": "date"
+        },
+        "filing_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "accounting_standard": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/financialFact"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "disclosed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "disclosure_number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "document_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "consolidation_scope": {
+          "type": "string"
+        },
+        "is_correction": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "corporateAction": {
+      "type": "object",
+      "required": [
+        "company_id",
+        "effective_date",
+        "action_type",
+        "ratio_numerator",
+        "ratio_denominator",
+        "source"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "action_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ratio_numerator": {
+          "$ref": "#/$defs/decimal"
+        },
+        "ratio_denominator": {
+          "$ref": "#/$defs/decimal"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "additionalProperties": false
+    },
+    "warning": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "dataset",
+        "state",
+        "provider_id",
+        "company_id"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        },
+        "provider_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

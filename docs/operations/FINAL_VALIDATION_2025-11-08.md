@@ -1,0 +1,138 @@
+# DividendOS 0.5.0 Final Validation
+
+Validation date: 2025-11-08 JST  
+Rule version: `dividendos-evaluation-v2.0.0`  
+Profile: private local real-data v1
+
+## Result summary
+
+| Area | Result |
+|---|---|
+| Credential status | PASS — J-Quants and EDINET configured |
+| Live API capability audit | PASS within recorded entitlement |
+| Private canonical data | PASS — 4,418 companies preserved |
+| Real-data ranking | PASS — 7 ranked companies |
+| Price basis | PASS — unadjusted, 2025-08-15, 85-day delay |
+| Python tests | PASS — 96, 0 failures, 1 explicit sandbox skip |
+| JavaScript tests | PASS — 16, 0 failures |
+| Windows launcher | PASS — 42 assertions |
+| Public-data validation | PASS |
+| Python compile check | PASS |
+| Pages build | PASS — 14 files |
+| Portable ZIP | PASS — 83 files, forbidden entries 0 |
+| Desktop browser | PASS |
+| 390px mobile browser | PASS |
+| Browser warnings/errors | PASS — 0 observed |
+| Daily task registration | PASS — 06:30 as Taiga |
+| Hosted Actions / Pages | NOT RUN |
+
+## Live data verification
+
+The authenticated audit verified official J-Quants master, unadjusted daily
+price, and financial-summary endpoints. Plan-dependent cash-dividend and
+financial-detail endpoints were denied and remain unavailable. EDINET document
+list authentication succeeded. Credential and record values were not emitted
+by the audit.
+
+A bounded two-batch refresh acquired 1,701 unadjusted price observations for
+the seven existing ranking candidates. No full-market or full-period backfill
+was run.
+
+## Ranking verification
+
+The final private read model reports:
+
+- 4,418 companies evaluated;
+- 7 companies ranked;
+- Investment Priority Index range 40.8–67.1;
+- Company Quality and Buying Opportunity shown separately;
+- all seven labeled `要確認` because primary Hard Exclusion evidence remains
+  partly unresolved;
+- six calculable forecast dividend yields between approximately 4.01% and
+  6.15%; one missing yield remains `未取得`;
+- all displayed prices dated 2025-08-15 with an 85-day delay.
+
+The browser displayed ranking, filters, data-confidence labels, price basis,
+Company Detail, score evidence, own-history theoretical range, dividend
+history, independent Risk, Hard Exclusion status, and source/freshness data.
+
+## Critical defect corrected during validation
+
+Legacy canonical records used retroactively adjusted prices while dividend,
+EPS, and BPS facts were on their historical share basis. This created
+impossible yields. ADR-0019 now requires unadjusted point-in-time prices, and
+the read model selects the exact price date used by evaluation. A regression
+test proves that a newer rejected legacy price cannot reappear in the UI.
+
+## Browser verification
+
+Desktop and 390×844 responsive layouts loaded real ranking data. The first row
+opened Company Detail and displayed a consistent price, valuation range,
+600/400 breakdown, dividend history, Risk, exclusion evidence, and sources.
+No browser warning or error was observed.
+
+The public `/dist/` profile loaded with zero companies and explicitly stated
+that public real data is unavailable. This is expected and proves that licensed
+or private records were not substituted by demo data.
+
+Service Worker paths, scope-relative URL construction, cache targets, manifest,
+and GitHub Pages subpath behavior passed JavaScript tests. The in-app browser
+does not expose the Service Worker API, so runtime registration is marked
+unconfirmed rather than assumed.
+
+## Security verification
+
+- API key values were not printed or included in source, logs, reports, ZIP, or
+  Pages output.
+- User-environment write restrictions were handled with DPAPI current-user
+  encrypted storage.
+- Vault tests verified PBKDF2-SHA-256, AES-256-GCM round-trip, absence of
+  holding plaintext in ciphertext, and failure without partial data for a wrong
+  passphrase.
+- The browser profile used for the final smoke test had no created vault;
+  browser storage was not inspected.
+- The public builder's allowlist and secret checks passed.
+
+## Operations verification
+
+The Windows launcher passed wrapper, extraction guidance, paths with spaces,
+automatic and occupied-port behavior, loopback-only binding, index/JS/CSS/
+manifest/icon MIME types, 404, non-fatal browser launch failure, controlled
+stop, exit code, and port release tests.
+
+The portable archive
+`DividendOS-Windows-Portable-v0.5.0-2025-11-08.zip` was extracted under a path
+containing Japanese text and a space. From that extracted copy, index, JS, CSS,
+manifest, icon, and Service Worker returned HTTP 200 with correct MIME types;
+an absent file returned 404; controlled stop returned exit code 0 and released
+the selected port. The ZIP contains 83 files and no `.git`, `data/private`,
+`dist`, cache, bytecode, nested ZIP, or secret file.
+
+The final SHA-256 is stored in the companion `.zip.sha256.txt` artifact so the
+archive does not contain a self-referential checksum.
+
+The owner-scoped scheduled task `DividendOS Data Update` was registered for
+daily 06:30 execution while the user is logged on. Its first scheduled run has
+not occurred and is therefore pending.
+
+An isolated no-provider update reproduced CI's safe degradation behavior. A
+local full-corpus update attempt was stopped at the 120-second test boundary;
+the last-known-good data remained intact. The production task has a two-hour
+limit and bounded five-company acquisition batches, but its first complete
+scheduled execution must still be recorded.
+
+## Remaining blockers
+
+- Git for Windows and GitHub CLI are unavailable, so no branch push, PR,
+  hosted Actions run, Pages deployment, or production URL was verified.
+- J-Quants/EDINET real-data publication permission is not approved; Pages must
+  stay data-empty under ADR-0010 and OQ-0022.
+- Formal point-in-time backtest, tax/FX conventions, full corporate actions,
+  and comprehensive qualitative risk evidence remain incomplete.
+
+## Verdict
+
+DividendOS 0.5.0 is verified for private local real-data operation within the
+explicit free-plan and evidence limits. It is not verified as a hosted public
+real-data service. Do not use the words “fully completed public production”
+until hosted checks pass and OQ-0022 is resolved.

@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "rule_version": "dividendos-evaluation-v2.0.0",
+  "rounding": "ROUND_HALF_UP",
+  "priority_index": {
+    "maximum": 100,
+    "divisor": 10,
+    "decimal_places": 1,
+    "labels": [
+      {"minimum": 90, "id": "top_priority", "label": "最優先検討"},
+      {"minimum": 80, "id": "buy_candidate", "label": "買い候補"},
+      {"minimum": 70, "id": "watch_candidate", "label": "監視候補"},
+      {"minimum": 60, "id": "wait", "label": "様子見"},
+      {"minimum": 40, "id": "weak_thesis", "label": "投資根拠が弱い"},
+      {"minimum": 0, "id": "exclude_candidate", "label": "除外候補"}
+    ]
+  },
+  "investment_state": {
+    "hold_risk_levels": ["critical", "high"]
+  },
+  "provisional_scoring": {
+    "minimum_coverage": {
+      "company_quality": 0.65,
+      "buying_opportunity": 0.70
+    }
+  },
+  "data_confidence": {
+    "high_minimum": 0.80,
+    "medium_minimum": 0.60,
+    "labels": {
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    }
+  },
+  "market_data_policy": {
+    "jquants": {
+      "expected_lag_days": 84,
+      "required_source_prefix": "price-unadjusted:"
+    }
+  },
+  "fair_value": {
+    "minimum_method_count": 2,
+    "buy_reference": "conservative",
+    "strong_buy_discount": 0.15,
+    "margin_of_safety_full": 0.30
+  },
+  "company_quality": {
+    "maximum": 600,
+    "components": [
+      {"id": "dividend_quality", "label": "配当品質", "maximum": 277},
+      {"id": "financial_health", "label": "財務健全性", "maximum": 185},
+      {"id": "growth", "label": "成長性", "maximum": 138}
+    ],
+    "minimum_full_year_observations": 3,
+    "minimum_span_years": 2,
+    "preferred_span_years": 5,
+    "unsupported_sector_33_codes": ["7050", "7100", "7150", "7200"],
+    "unsupported_market_names": ["その他", "Other"],
+    "metrics": [
+      {"id": "dividend_continuity_years", "component": "dividend_quality", "weight": 60, "mapping": "linear_high", "zero": 0, "full": 5, "required": true},
+      {"id": "dividend_cagr", "component": "dividend_quality", "weight": 45, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "dividend_no_cut_ratio", "component": "dividend_quality", "weight": 50, "mapping": "linear_high", "zero": 0.7, "full": 1.0, "required": true},
+      {"id": "payout_ratio", "component": "dividend_quality", "weight": 45, "mapping": "band", "outer_low": 0.0, "full_low": 0.2, "full_high": 0.65, "outer_high": 1.0, "required": true},
+      {"id": "fcf_payout_ratio", "component": "dividend_quality", "weight": 45, "mapping": "band", "outer_low": 0.0, "full_low": 0.2, "full_high": 0.7, "outer_high": 1.2, "required": true},
+      {"id": "forecast_payout_ratio", "component": "dividend_quality", "weight": 32, "mapping": "band", "outer_low": 0.0, "full_low": 0.2, "full_high": 0.65, "outer_high": 1.0, "required": true},
+      {"id": "roe", "component": "financial_health", "weight": 25, "mapping": "linear_high", "zero": 0.0, "full": 0.15, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "operating_margin", "component": "financial_health", "weight": 20, "mapping": "linear_high", "zero": 0.0, "full": 0.2, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "net_margin", "component": "financial_health", "weight": 15, "mapping": "linear_high", "zero": 0.0, "full": 0.1, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "positive_eps_ratio", "component": "financial_health", "weight": 15, "mapping": "linear_high", "zero": 0.6, "full": 1.0, "required": true},
+      {"id": "positive_cfo_ratio", "component": "financial_health", "weight": 25, "mapping": "linear_high", "zero": 0.6, "full": 1.0, "required": true},
+      {"id": "fcf_margin", "component": "financial_health", "weight": 25, "mapping": "linear_high", "zero": -0.05, "full": 0.1, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "cfo_net_income", "component": "financial_health", "weight": 20, "mapping": "linear_high", "zero": 0.5, "full": 1.2, "winsor_min": -5.0, "winsor_max": 5.0, "required": true},
+      {"id": "equity_ratio", "component": "financial_health", "weight": 30, "mapping": "linear_high", "zero": 0.2, "full": 0.6, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "cash_to_assets", "component": "financial_health", "weight": 10, "mapping": "linear_high", "zero": 0.0, "full": 0.2, "winsor_min": 0.0, "winsor_max": 1.0, "required": true},
+      {"id": "eps_cagr", "component": "growth", "weight": 45, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "sales_cagr", "component": "growth", "weight": 28, "mapping": "linear_high", "zero": -0.03, "full": 0.05, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "operating_income_cagr", "component": "growth", "weight": 35, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true},
+      {"id": "cfo_cagr", "component": "growth", "weight": 30, "mapping": "linear_high", "zero": -0.05, "full": 0.08, "winsor_min": -0.5, "winsor_max": 0.5, "required": true}
+    ]
+  },
+  "buying_opportunity": {
+    "maximum": 400,
+    "components": [
+      {"id": "valuation", "label": "割安度", "maximum": 286},
+      {"id": "timing", "label": "株価タイミング", "maximum": 114}
+    ],
+    "preferred_history_years": 5,
+    "limited_history_below_years": 3,
+    "minimum_trading_observations": 200,
+    "minimum_distinct_disclosures": 3,
+    "metrics": [
+      {"id": "pe_own_percentile", "component": "valuation", "weight": 80, "method": "percentile", "direction": "lower", "required": true},
+      {"id": "pb_own_percentile", "component": "valuation", "weight": 55, "method": "percentile", "direction": "lower", "required": true},
+      {"id": "dividend_yield_own_percentile", "component": "valuation", "weight": 80, "method": "percentile", "direction": "higher", "required": true},
+      {"id": "fcf_yield_own_percentile", "component": "valuation", "weight": 45, "method": "percentile", "direction": "higher", "required": true},
+      {"id": "fair_value_margin_of_safety", "component": "valuation", "weight": 26, "method": "linear_high", "zero": 0.0, "full": 0.30, "winsor_min": -1.0, "winsor_max": 1.0, "required": true},
+      {"id": "drawdown_52_week", "component": "timing", "weight": 44, "method": "linear_low", "zero": 0.0, "full": -0.25, "winsor_min": -1.0, "winsor_max": 0.0, "required": true},
+      {"id": "ma_200_deviation", "component": "timing", "weight": 35, "method": "band", "outer_low": -0.40, "full_low": -0.20, "full_high": -0.05, "outer_high": 0.15, "required": true},
+      {"id": "ma_50_deviation", "component": "timing", "weight": 20, "method": "band", "outer_low": -0.35, "full_low": -0.15, "full_high": -0.03, "outer_high": 0.15, "required": true},
+      {"id": "rsi_14", "component": "timing", "weight": 15, "method": "band", "outer_low": 15, "full_low": 30, "full_high": 45, "outer_high": 70, "required": true}
+    ]
+  }
+}
