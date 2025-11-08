@@ -24,6 +24,12 @@ retroactively adjusted for corporate actions.
 
 ## Decision
 
+J-Quants company-master responses dated after the evaluation `as_of` date are
+rejected. When a weekend or holiday query resolves to a future business date,
+the Provider performs a bounded, paced backward search and accepts only the
+latest response containing no future-dated master row. The provider date is
+never clamped or rewritten.
+
 DividendOS uses the unadjusted daily OHLC and volume fields for point-in-time
 valuation against contemporaneous per-share financial facts. J-Quants v2 short
 field names `O/H/L/C/Vo` and documented long names are both accepted. Adjusted
