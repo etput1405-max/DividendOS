@@ -5,11 +5,36 @@ param(
 
 # ASCII-only source keeps this helper compatible with Windows PowerShell 5.1.
 $ErrorActionPreference = "Stop"
+$secretRoot = Join-Path $PSScriptRoot "data\private\secrets"
+
+function Get-SecretPath {
+    param([string]$Name)
+    return Join-Path $secretRoot ($Name.ToLowerInvariant() + ".dpapi")
+}
+
+function Test-EncryptedSecret {
+    param([string]$Name)
+    $path = Get-SecretPath $Name
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        return $false
+    }
+    try {
+        $protectedValue = (Get-Content -LiteralPath $path -Raw).Trim()
+        $null = ConvertTo-SecureString $protectedValue
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
 
 function Test-Configured {
     param([string]$Name)
     $value = [Environment]::GetEnvironmentVariable($Name, "User")
-    return -not [string]::IsNullOrWhiteSpace($value)
+    if (-not [string]::IsNullOrWhiteSpace($value)) {
+        return $true
+    }
+    return Test-EncryptedSecret $Name
 }
 
 function Write-Status {
@@ -37,18 +62,34 @@ function Set-HiddenUserSecret {
 
     $secureValue = Read-Host "$Label API key" -AsSecureString
     $pointer = [IntPtr]::Zero
+    $saved = $false
     try {
-        $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR(
-            $secureValue
-        )
-        $plainValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
-            $pointer
-        )
-        if ([string]::IsNullOrWhiteSpace($plainValue)) {
+        $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureValue)
+        if ([Runtime.InteropServices.Marshal]::ReadInt16($pointer) -eq 0) {
             throw "$Label API key was empty"
         }
-        [Environment]::SetEnvironmentVariable($Name, $plainValue, "User")
-        [Environment]::SetEnvironmentVariable($Name, $plainValue, "Process")
+        try {
+            New-Item -ItemType Directory -Force -Path $secretRoot | Out-Null
+            $protectedValue = ConvertFrom-SecureString $secureValue
+            Set-Content -LiteralPath (Get-SecretPath $Name) -Value $protectedValue -Encoding ASCII
+            $saved = Test-EncryptedSecret $Name
+        }
+        catch {
+            # Some impersonated sessions cannot access the Windows DPAPI profile.
+        }
+        try {
+            $plainValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+                $pointer
+            )
+            [Environment]::SetEnvironmentVariable($Name, $plainValue, "User")
+            [Environment]::SetEnvironmentVariable($Name, $plainValue, "Process")
+            $saved = $saved -or (-not [string]::IsNullOrWhiteSpace(
+                [Environment]::GetEnvironmentVariable($Name, "User")
+            ))
+        }
+        catch {
+            # Managed Windows environments may deny HKCU environment writes.
+        }
     }
     finally {
         if ($pointer -ne [IntPtr]::Zero) {
@@ -57,7 +98,10 @@ function Set-HiddenUserSecret {
         Remove-Variable plainValue -ErrorAction SilentlyContinue
         Remove-Variable secureValue -ErrorAction SilentlyContinue
     }
-    Write-Host "$Label API key saved for the current Windows user."
+    if (-not $saved -or -not (Test-Configured $Name)) {
+        throw "$Label API key could not be verified after saving"
+    }
+    Write-Host "$Label API key saved in protected local storage."
 }
 
 try {
@@ -66,16 +110,18 @@ try {
         exit 0
     }
     if ($Mode -eq "Clear") {
-        [Environment]::SetEnvironmentVariable(
-            "JQUANTS_API_KEY",
-            $null,
-            "User"
-        )
-        [Environment]::SetEnvironmentVariable(
-            "EDINET_API_KEY",
-            $null,
-            "User"
-        )
+        foreach ($name in @("JQUANTS_API_KEY", "EDINET_API_KEY")) {
+            try {
+                [Environment]::SetEnvironmentVariable($name, $null, "User")
+            }
+            catch {
+                # The protected local copy is still removed below.
+            }
+            $path = Get-SecretPath $name
+            if (Test-Path -LiteralPath $path -PathType Leaf) {
+                Remove-Item -LiteralPath $path -Force
+            }
+        }
         Write-Host "DividendOS API keys removed for the current Windows user."
         exit 0
     }

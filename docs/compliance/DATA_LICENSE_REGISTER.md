@@ -34,14 +34,18 @@ prohibition is not permission.
 
 | Plan | Suitability | Architectural assessment |
 |---|---|---|
-| Free | Rejected for Production v1 | A two-year window with a twelve-week delay cannot support timely daily decisions, ten-year company-relative valuation, or robust dividend-cycle analysis. |
+| Free | Approved for private delayed local v1 with explicit limits | Supports a bounded two-year acquisition window, twelve-week-delayed prices, and summary financial data. It cannot be represented as current market data or complete ten-year valuation evidence. |
 | Light | Rejected for Production v1 | Five years is shorter than the required ten-year valuation horizon. |
 | Standard | Conditional hybrid option | Ten years of prices and summary financial information can support part of the valuation layer, but dividend information and detailed financial statements require separately approved primary sources and reconciliation. |
 | Premium | Outside the current zero-fee target | The published plan table includes full available history, cash-dividend information, and detailed BS/PL data, but it has a recurring fee. |
 
 Decision boundary:
 
-- The Free plan must not be used as the Production v1 data foundation.
+- The Free plan is the approved zero-fee private local v1 foundation after the
+  owner explicitly accepted its delayed/limited operating mode on 2025-11-06.
+- Every price view must expose its basis date and delay; missing ten-year,
+  dividend-detail, and corporate-action evidence remains missing rather than
+  inferred.
 - Paid J-Quants plans are outside the current zero-recurring-data-fee target.
 - Standard may be adopted only after an approved hybrid-source design documents
   dividend, detailed financial-statement, point-in-time, corporate-action,

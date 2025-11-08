@@ -1,5 +1,35 @@
 # Release Notes
 
+## DividendOS 0.5.0 private-real v1 — 2025-11-08
+
+- Replaced the zero-result ranking gate with a unified, confidence-labeled
+  ranking: confirmed Hard Exclusions remove a company; unknown evidence keeps
+  it visible as `要確認`.
+- Froze Evaluation Formula v2 at Company Quality 600, Buying Opportunity 400,
+  display-only Investment Priority Index 0–100, independent Risk, and
+  Hard-Exclusion-first precedence.
+- Live-verified J-Quants company master, unadjusted daily prices, financial
+  summaries, denied plan-dependent endpoints, and EDINET document lists without
+  printing credential or record values.
+- Performed a bounded unadjusted-price refresh for seven ranking candidates and
+  generated seven real-company ranking records from 4,418 evaluations.
+- Fixed a critical split/share-basis defect by rejecting retroactively adjusted
+  prices and pinning displayed price to the exact evaluation price date.
+- Added DPAPI current-user encrypted API-key fallback for managed Windows
+  environments that reject user environment-variable writes.
+- Registered the Windows daily update task for 06:30 under the project owner's
+  limited interactive account.
+- Verified desktop and 390px mobile Ranking, Company Detail, missing values,
+  85-day delayed price labeling, and zero browser console warnings/errors.
+- Verified 96 Python tests (one explicit DPAPI sandbox skip), 16 JavaScript
+  tests, 42 Windows launcher assertions, and a 14-file Pages build.
+
+This release is operational for private local use with the recorded data and
+evidence limits. It does not authorize public redistribution of Provider data,
+does not claim current free-plan prices, and does not enable the unapproved
+point-in-time backtest. Hosted Actions and Pages deployment remain external
+release steps.
+
 ## DividendOS 0.3.0 foundation-local — 2025-11-05
 
 - Added the responsive local application surfaces for Dashboard, Ranking,

@@ -1,27 +1,30 @@
 # DividendOS Operations Runbook
 
-Status: Private real-data v1 with known coverage limits  
-Updated: 2025-11-05
+Status: Private local real-data v1  
+Updated: 2025-11-08
 
 ## Operating boundary
 
-DividendOS is private local-first. J-Quants, EDINET, owner CSV, derived
-rankings, logs, portfolio records, and backups must not enter the GitHub Pages
-artifact. Pages contains the application shell and a data-empty methodology
-status only.
+DividendOS has two delivery profiles:
+
+1. Private local profile: J-Quants, EDINET, normalized facts, rankings,
+   encrypted holdings, logs, credentials, and backups remain on the owner's PC.
+2. Public Pages profile: application shell and data-empty methodology status
+   only. It contains no Provider company record, holding, key, log, or backup.
+
+Do not bind the private profile to a non-loopback interface or copy
+`data/private` into `dist`.
 
 ## First-time Windows setup
 
-1. Run `Configure-API-Keys.cmd`.
-2. Close and reopen existing application and PowerShell processes.
-3. Run `Update-Data-Now.cmd`.
-4. Review `data/private/reports/latest-update.json`.
-5. Run `Install-Automatic-Update.cmd`.
-6. Run `Start-DividendOS.cmd`.
-
-The scheduled task runs daily at 06:30 as the current interactive Windows user.
-It does not contain API keys in its task arguments. It runs only while that
-user is logged on and uses user-scoped environment variables.
+1. Extract the ZIP completely.
+2. Run `Configure-API-Keys.cmd`.
+3. Confirm both entries report `Configured`.
+4. Run `Update-Data-Now.cmd`.
+5. Review `data/private/reports/latest-update.json` and the app's Data Quality
+   screen.
+6. Run `Install-Automatic-Update.cmd` once.
+7. Run `Start-DividendOS.cmd`.
 
 ## Start and stop
 
@@ -29,113 +32,122 @@ user is logged on and uses user-scoped environment variables.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start_app.ps1
 ```
 
-The launcher binds only to `127.0.0.1`, resolves files from its own directory,
-supports spaces in paths, and selects an available local port. Stop with
-`Ctrl+C`. An explicit port is available through `-Port`.
+The launcher resolves files from its own location, accepts paths with spaces,
+selects an available port, and binds only `127.0.0.1`. Stop with `Ctrl+C` or by
+closing the launcher window. A clean stop must release its process and port.
 
-Do not bind the private profile to a public interface.
-
-## Secret status
+## Credential storage
 
 ```powershell
 .\configure_api_keys.ps1 -Mode Status
 ```
 
-Expected names are `JQUANTS_API_KEY` and `EDINET_API_KEY`. Never record their
-values in source, JSON, logs, screenshots, task arguments, GitHub issues, or
-artifacts.
+The helper attempts the compatible Windows user environment store and always
+supports a Windows DPAPI current-user encrypted fallback under
+`data/private/secrets`. The update runner decrypts a key only into its child
+process environment. Never print or record a key value.
 
-## Update pipeline
+DPAPI credentials are tied to the Windows account and installation. They are
+not portable backups; re-enter keys after a Windows reinstall or user change.
+
+## Manual update
 
 ```powershell
 .\run_data_update.ps1
 ```
 
-The runner:
+The runner obtains a single-instance mutex, backs up the last-known-good
+canonical/ranking/read-model/report files, imports protected credentials,
+executes the Provider pipeline, writes a private audit log, and returns the real
+exit code.
 
-1. acquires a single-instance mutex;
-2. backs up the last-known-good canonical, ranking, read model, and report;
-3. retains the newest 14 update backups;
-4. runs the provider-neutral update;
-5. appends a private log under `data/private/logs`;
-6. returns the real update exit code.
+Normal acquisition is bounded and resumable:
 
-The Python pipeline:
+- J-Quants: maximum 5 calls/minute, 13-second interval, 84-day expected delay;
+- targeted history: maximum 5 incomplete companies per automatic run;
+- EDINET: bounded lookback/archive limits;
+- retries: bounded; no infinite loop;
+- failure: preserve last-known-good facts and record a warning;
+- missing: do not substitute zero or sample data.
 
-1. fetches each configured Provider independently;
-2. converts only verified fields to canonical schemas;
-3. merges current data before previous data;
-4. treats same-provider revisions as expected and cross-provider conflicts as
-   warnings;
-5. preserves last-known-good data when a provider fails;
-6. performs data-quality checks;
-7. executes Evaluation Formula v1;
-8. applies Hard Exclusion before ranking and keeps Risk independent;
-9. writes a private browser read model.
+## Automatic update
 
-Missing data is not zero-filled. A missing required input makes the affected
-score not calculable.
+`Install-Automatic-Update.cmd` registers `DividendOS Data Update` for 06:30
+daily as the current limited interactive Windows user. It runs only while that
+user is logged on, starts missed work when possible, ignores overlapping runs,
+and has a two-hour execution limit.
 
-## Provider failure policy
+Check status:
 
-- Authentication: record failure, keep other Providers running, retain
-  last-known-good data.
-- Rate limit/transient error: bounded retry; do not retry forever.
-- Malformed/schema drift: reject affected batch and record a warning.
-- License uncertainty: do not acquire or publish.
-- Web source: accept only approved HTTPS CSV/JSON entries in
-  `config/web_sources.json`.
-- Yahoo! Finance: prohibited source; never use an unofficial endpoint or wrapper.
+```powershell
+Get-ScheduledTask -TaskName "DividendOS Data Update"
+Get-ScheduledTaskInfo -TaskName "DividendOS Data Update"
+```
+
+Remove only when intentionally disabling automation:
+
+```powershell
+.\install_automatic_update.ps1 -Uninstall
+```
+
+## Ranking and price basis
+
+Evaluation Formula v2 uses only J-Quants `price-unadjusted:` records at or
+before `as_of - 84 days`. The UI price is selected by the exact
+`latest_price_date` stored by the evaluation. Legacy adjusted prices must not be
+shown as the evaluated current price.
+
+Only confirmed Hard Exclusions remove a company. Unknown evidence remains in
+the unified ranking as `要確認`. Risk never changes Company Quality or Buying
+Opportunity; high/critical confirmed Risk produces `投資保留`.
 
 ## Recovery
 
-Backups are stored in timestamped folders under `data/private/backups`. To
-recover:
+Backups are under `data/private/backups`. To recover:
 
-1. stop automatic and manual updates;
-2. preserve the failing log and report;
-3. choose the last verified backup;
-4. copy its files back to their documented private destinations;
-5. run validation and update with network Providers skipped;
+1. stop manual and automatic updates;
+2. preserve the failing report and log;
+3. choose the last verified timestamped backup;
+4. copy its canonical, ranking, read model, and report to the documented
+   destinations;
+5. run tests and a network-skipped update smoke test;
 6. record the incident before re-enabling the task.
 
-Do not delete the canonical store merely because a Provider is temporarily
-unavailable.
+Never delete the canonical store because one Provider is unavailable.
 
-## Browser vault
+## Encrypted investor workspace
 
-Portfolio and watchlist data are stored in an AES-256-GCM encrypted browser
-envelope. The passphrase and derived key are not persisted. Export an encrypted
-backup after material changes. Clearing browser data without a backup is
-irreversible.
+The browser stores holdings and watchlist records only in an AES-256-GCM
+authenticated encrypted envelope. The key is derived with PBKDF2-SHA-256 and is
+kept only for the unlocked session. Export an encrypted backup after material
+changes. Clearing browser data without that backup is irreversible.
 
-When private real data contains an annual dividend, the app uses it for the
-portfolio KPI. Missing dividends remain unavailable and do not become zero.
-Currencies are not combined.
+Annual dividend income uses available per-share dividend facts and keeps
+currencies separate. Missing dividend data remains unavailable and is excluded
+from the KPI rather than treated as zero.
 
 ## Validation
 
 ```powershell
-python scripts\validate_data.py
 python -m unittest discover -s tests -v
+node --test tests\js\*.test.mjs
+python scripts\validate_data.py
 python scripts\build_site.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\windows\test_start_app.ps1
 ```
 
-```text
-node --test tests/js/*.test.mjs
-```
+The public build must contain neither `data/private` nor
+`data/companies.json`. Current evidence is recorded in
+`FINAL_VALIDATION_2025-11-08.md`.
 
-The public build must contain neither `data/private` nor `data/companies.json`.
+## Known limits
 
-## Current operational limits
-
-- Current stored price coverage is one trading day.
-- Current stored financial coverage is 108 disclosures.
-- Dividend event and corporate-action histories are absent.
-- EDINET XBRL document normalization is incomplete.
-- Qualitative Hard Exclusion evidence coverage is incomplete.
-- Formal ranking therefore has zero eligible companies.
-- Browser smoke after the latest search-performance patch remains to be repeated.
-- Hosted Actions and Pages deployment require a connected GitHub repository.
+- Free-plan prices are delayed and are not current quotes.
+- Hard Exclusion and qualitative risk evidence is incomplete.
+- Dedicated dividend and detailed-financial J-Quants endpoints are not in the
+  current entitlement.
+- Full EDINET XBRL and corporate-action normalization is incomplete.
+- Point-in-time backtest, tax, FX, and special-dividend conventions remain
+  unapproved.
+- Public real-data hosting is blocked by OQ-0022.

@@ -14,6 +14,41 @@ $mutex = New-Object System.Threading.Mutex(
 )
 $hasMutex = $false
 
+function Import-ProtectedSecrets {
+    $secretRoot = Join-Path $privateRoot "secrets"
+    foreach ($name in @("JQUANTS_API_KEY", "EDINET_API_KEY")) {
+        if (-not [string]::IsNullOrWhiteSpace(
+            [Environment]::GetEnvironmentVariable($name, "Process")
+        )) {
+            continue
+        }
+        $path = Join-Path $secretRoot ($name.ToLowerInvariant() + ".dpapi")
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            continue
+        }
+        $pointer = [IntPtr]::Zero
+        try {
+            $protectedValue = (Get-Content -LiteralPath $path -Raw).Trim()
+            $secureValue = ConvertTo-SecureString $protectedValue
+            $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR(
+                $secureValue
+            )
+            $plainValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+                $pointer
+            )
+            [Environment]::SetEnvironmentVariable($name, $plainValue, "Process")
+        }
+        finally {
+            if ($pointer -ne [IntPtr]::Zero) {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+            }
+            Remove-Variable plainValue -ErrorAction SilentlyContinue
+            Remove-Variable secureValue -ErrorAction SilentlyContinue
+            Remove-Variable protectedValue -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Find-Python {
     $localPython = Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"
     if (Test-Path -LiteralPath $localPython -PathType Leaf) {
@@ -76,6 +111,7 @@ try {
         exit 2
     }
     New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
+    Import-ProtectedSecrets
     $logPath = Join-Path $logRoot ("update-" + (Get-Date -Format "yyyyMMdd") + ".log")
     Backup-LastKnownGood
     $python = Find-Python

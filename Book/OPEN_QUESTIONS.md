@@ -385,3 +385,25 @@ An Open Question is not permission to invent a default.
   normalized index, keep Risk as warnings and an investment-hold state, and
   keep Hard Exclusion ahead of ranking. `docs/SCORING_V2.md` is normative.
 - Related ADR: ADR-0012, ADR-0014
+
+## OQ-0022 — Public real-data hosting authority and trust boundary
+
+- Question: May any J-Quants/EDINET-derived company record be served from a
+  public URL, and if so under which written redistribution permission and
+  authenticated hosting design?
+- Background: GitHub Pages has no secret backend. The verified local profile
+  contains licensed Provider output and private holdings that must not enter a
+  public artifact.
+- Why It Matters: A public ranking without explicit rights can violate provider
+  terms; embedding API keys or holdings would be a security failure.
+- Affected Areas: Pages, Deployment, Data License Register, CI, Release.
+- Available Options: Keep Pages data-empty; obtain written publication rights;
+  adopt an authenticated private backend under a new threat model.
+- Recommendation: Keep Pages data-empty and operate real ranking locally until
+  both rights and architecture are approved.
+- Blocking / Non-Blocking: Non-blocking local operation; blocking public
+  real-data ranking.
+- Owner: Project Owner, Data Steward, Security Owner.
+- Status: OPEN.
+- Resolution: Unresolved.
+- Related ADR: ADR-0007, ADR-0010.

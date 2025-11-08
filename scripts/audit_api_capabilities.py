@@ -48,10 +48,12 @@ def main() -> int:
     as_of = date.today()
     expected_lag_days = 84
     available_to = as_of - timedelta(days=expected_lag_days)
-    range_start = available_to - timedelta(days=365 * 2 - 31)
+    # Free coverage is a two-year window whose newest twelve weeks are delayed;
+    # it is not two years counted backward from the delayed boundary.
+    range_start = as_of - timedelta(days=365 * 2 - 1)
     jquants = JQuantsProvider(
         max_retries=1,
-        request_interval_seconds=1.0,
+        request_interval_seconds=12.1,
     )
     edinet = EDINETProvider()
 

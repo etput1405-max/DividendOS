@@ -1,194 +1,171 @@
 # DividendOS
 
-DividendOSは、日本株の長期配当投資を支援するローカルファーストWebアプリです。株価予想や短期売買ではなく、年間配当収入を最重要KPIとして扱います。
+DividendOSは、高配当・連続増配・財務健全な日本株が割安になった機会を、実データと再現可能なルールから確認するローカルファースト投資判断アプリです。株価予想や短期売買ではなく、年間配当収入の長期的な成長を主要KPIとします。
 
-- Company Quality: 企業品質のみを600点満点で評価
-- Buying Opportunity: 自社の過去バリュエーションとの比較だけを400点満点で評価
-- Risk Engine: 警告のみ。スコアを変更しない
-- Hard Exclusion: すべてのスコアより先に判定
-- AI: 説明のみ。スコアを決定しない
+- Company Quality：株価を使わず600点満点
+- Buying Opportunity：企業自身の過去バリュエーションと比較して400点満点
+- 投資優先指数：上記2スコアから表示する0～100点
+- Risk Engine：スコアを変更せず警告・投資保留を表示
+- Hard Exclusion：一次情報で確認済みの場合だけ、すべてのスコアより先に除外
+- AI：根拠の説明だけを担当し、スコアを決定しない
 
-最上位仕様は [AGENTS.md](AGENTS.md) です。投資原則、Design Bible、Architecture、ADRの順に従います。
+最上位仕様は [AGENTS.md](AGENTS.md) です。投資原則は [Investment Constitution](Book/Volume01_Foundation/INVESTMENT_CONSTITUTION.md)、製品仕様は [Design Bible](docs/DIVIDENDOS_DESIGN_BIBLE.md) と [Software Architecture & Specification](docs/DIVIDENDOS_SOFTWARE_ARCHITECTURE_AND_SPECIFICATION.md) を参照してください。
 
-## 現在の実装状態
+## 現在の運用状態
 
-実装済み:
+2025年11月8日の実データ検証結果です。
 
-- J-Quants API v2、EDINET API、所有者CSV、証券会社CSVマッピング、許可済みWeb構造化データのProvider境界
-- Company、PriceHistory、DividendHistory、FinancialStatement、CorporateActionの共通Schema
-- 評価式 `dividendos-evaluation-v1.0.0`
-- Company Quality 600点、Buying Opportunity 400点の独立計算
-- 独立したRisk Engine、スコアより先に判定するHard Exclusion
-- 実データの企業検索、正式ランキング生成、欠損・取得元・更新日の表示
-- AES-256-GCM暗号化ポートフォリオ、ウォッチリスト、バックアップ、復元
-- Windows PowerShell 5.1対応ローカルランチャー
-- 日次自動更新スクリプト、更新前バックアップ、監査ログ
-- PWA、GitHub Pages用の実データ非同梱ビルド、GitHub Actions
+| 項目 | 状態 |
+|---|---|
+| 評価対象 | 実在する上場会社4,418社 |
+| ランキング | 7社を表示 |
+| 評価式 | `dividendos-evaluation-v2.0.0` |
+| 株価基準日 | 2025年8月15日 |
+| 表示遅延 | 85日（無料プラン相当） |
+| Company Quality / Buying Opportunity | 600点・400点を独立計算 |
+| Hard Exclusion | 確認済みだけ除外。未確認だけでは除外しない |
+| ランキング状態 | 現在の7社はすべて「要確認」 |
+| 自動更新 | Windowsタスクで毎日06:30、ログオン中に実行可能 |
 
-現在の保存済みデータは4,418社ですが、価格履歴は1営業日、財務は108開示に限られます。長期履歴と定性Hard Exclusion証拠が不足しているため、正式ランキングの適格企業は0社です。架空値やサンプル値では補完しません。
+取得不能な数値はゼロやサンプルで補完しません。「未取得」、データ信頼度、株価基準日、遅延日数、情報源を表示します。ランキングは投資推奨ではなく、追加調査の優先順位です。
 
-## Windowsでの初回設定
+## Windowsで起動する
 
-1. `Configure-API-Keys.cmd` をダブルクリックし、J-QuantsとEDINETのキーを入力します。
-2. 既に開いているPowerShellとDividendOSを閉じ、開き直します。
-3. `Update-Data-Now.cmd` を実行し、最初の実データ更新を行います。
-4. `Install-Automatic-Update.cmd` を一度実行します。毎日06:30に、Windowsへログオン中の同じユーザーとして更新されます。
-5. `Start-DividendOS.cmd` をダブルクリックしてアプリを開きます。
+ZIP版は、必ず最初に「すべて展開」してください。ZIPプレビュー内からは起動できません。
 
-キーの状態だけを確認する場合:
+1. `Configure-API-Keys.cmd` を実行し、J-QuantsとEDINETのキーを入力します。
+2. `Update-Data-Now.cmd` を実行します。
+3. `Install-Automatic-Update.cmd` を一度だけ実行します。
+4. `Start-DividendOS.cmd` をダブルクリックします。
+5. 表示された `http://127.0.0.1:.../` がブラウザで開きます。
 
-```powershell
-.\configure_api_keys.ps1 -Mode Status
-```
+終了時は黒い起動画面で `Ctrl+C` を押すか、その画面を閉じます。サーバーは `127.0.0.1` だけで待ち受け、外部ネットワークには公開しません。配置パスに日本語や空白があっても起動できます。
 
-キーの値はソース、画面、ログ、ZIPへ保存されません。Windowsユーザー環境変数として保存されます。
-
-## 起動と停止
-
-通常は `Start-DividendOS.cmd` をダブルクリックします。ZIPの中から直接実行せず、先に「すべて展開」してください。
-
-PowerShellから起動する場合:
+PowerShellから直接起動する場合：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start_app.ps1
 ```
 
-任意のカレントディレクトリ、空白を含む配置パスでも、スクリプト自身の場所を基準に起動します。待受先は `127.0.0.1` のみです。終了はランチャー画面で `Ctrl+C` を押します。
+対応確認済みブラウザはChromium系です。ChromeまたはMicrosoft Edgeの最新版を推奨します。FirefoxとSafariは未確認です。
 
-対応確認済みはChromium系ブラウザです。Chrome最新版を推奨します。FirefoxとSafariは未確認です。
+## APIキーの保存
 
-## データ更新
+APIキーは画面、ログ、ZIP、Git、公開成果物へ出力しません。Windowsユーザー環境変数を優先し、権限で拒否されるPCではWindows DPAPIの現在ユーザー暗号化を使って `data/private/secrets/` に保存します。DPAPIファイルは別PCやWindows再インストール後には復号できないため、必要ならキーを再入力してください。
 
-手動更新:
+保存状態だけを確認するコマンド：
+
+```powershell
+.\configure_api_keys.ps1 -Mode Status
+```
+
+## データ取得元と更新
+
+| データ | 提供元 | 現在確認済みの範囲 |
+|---|---|---|
+| 上場会社一覧 | J-Quants API v2 | 利用可能 |
+| 日足株価 | J-Quants API v2 | 未調整OHLC、無料プラン相当の遅延あり |
+| 財務・会社予想配当 | J-Quants API v2 | 財務サマリーが利用可能 |
+| 有価証券報告書・配当履歴 | EDINET API v2 | 文書一覧と正規化済み年次データ |
+| 配当専用API | J-Quants | 現契約では利用不可 |
+| 財務詳細API | J-Quants | 現契約では利用不可 |
+| 所有CSV | CSV Provider | 共通Schemaへ正規化 |
+| Web情報 | 許可済みHTTPS CSV/JSONのみ | `config/web_sources.json` の明示許可制 |
+
+Yahoo!ファイナンスの自動スクレイピングは公式条件に適合しないため実装していません。
+
+手動更新：
 
 ```powershell
 .\Update-Data-Now.cmd
 ```
 
-または:
+更新処理は、Provider取得、正規化、差分マージ、データ品質確認、評価、ランキング再生成、画面用データ生成を順に行います。更新前に最終正常データをバックアップし、失敗時も架空値へ切り替えません。
 
-```powershell
-python update_data.py
+自動更新は `Install-Automatic-Update.cmd` で登録します。毎日06:30に、同じWindowsユーザーがログオンしている場合だけ実行します。API制限を守るため、履歴補完は1回最大5銘柄の再開可能な小分け処理です。
+
+## データの保存場所
+
+実データはすべてGit管理外の `data/private/` に保存します。
+
+```text
+data/private/normalized/canonical.json  共通Schema
+data/private/derived/ranking.json       正式ランキング
+data/private/read-model/app.json        ローカル画面用データ
+data/private/reports/latest-update.json 最新更新結果
+data/private/logs/                       更新監査ログ
+data/private/backups/                    最終正常データのバックアップ
+data/private/secrets/                    DPAPI暗号化APIキー
 ```
 
-処理順:
+## ポートフォリオ、バックアップ、消去
 
-1. J-Quants、EDINET、許可済みWeb、CSVを取得
-2. 共通Schemaへ正規化
-3. 前回データと意味差分を統合
-4. データ品質チェック
-5. 評価式v1、Risk、Hard Exclusionを実行
-6. 正式ランキングとローカル画面用データを再生成
-7. 更新レポートとログを保存
+ポートフォリオとウォッチリストは、ブラウザの同一オリジン保存領域へAES-256-GCM暗号文として保存します。鍵はPBKDF2-SHA-256（250,000回）でパスフレーズから導出し、パスフレーズと復号鍵は保存しません。
 
-保存先:
+- 年間配当収入は取得済みの1株配当×保有株数で計算します。
+- 通貨は合算しません。
+- 未取得配当はゼロにせずKPIから除外し、警告します。
+- 設定画面から暗号化バックアップを保存・復元できます。
+- ブラウザデータ消去前やPC移行前にバックアップしてください。
+- 保管庫の消去は設定画面の確認操作から行います。パスフレーズを忘れた場合は復元できません。
 
-- `data/private/normalized/canonical.json`
-- `data/private/derived/ranking.json`
-- `data/private/read-model/app.json`
-- `data/private/reports/latest-update.json`
-- `data/private/logs/`
-- `data/private/backups/`
-
-更新は再実行可能です。同じ事実を再取得しても重複しません。失敗時は最後の正常データを維持し、架空値へ切り替えません。
-
-## データ提供元
-
-- J-Quants API v2: 上場銘柄マスタ、調整済み日足、財務サマリー。契約権限で取得できる範囲だけを使用
-- EDINET API: 公式提出書類一覧。XBRL本体の本番正規化は未完成
-- 所有者CSV: 正当に取得した価格、配当、財務、企業行動の補完
-- 証券会社CSV: SBI・楽天・マネックスは実ヘッダー検証前のため無効。推測マッピングしない
-- Web: `config/web_sources.json` の許可済みHTTPS CSV/JSONだけ。HTMLスクレイピングはしない
-
-Yahoo!ファイナンスは公式ヘルプで自動取得と再利用が禁止されているため、取得元には使用しません。
-
-## ポートフォリオと暗号化
-
-保有情報とウォッチリストはブラウザの `localStorage` に平文ではなく暗号文として保存されます。
-
-- PBKDF2-SHA-256、250,000回
-- AES-256-GCM
-- パスフレーズと復号鍵は保存しない
-- 暗号化バックアップをJSONで出力・復元可能
-- 通貨は換算せず分離
-- 実データで年間配当が取得できた銘柄は、その値をKPIへ使用
-- 未取得配当はゼロにせず、KPIへ含めない
-
-パスフレーズを忘れた場合は復元できません。ブラウザデータを消す前、PC移行前、重要な変更後には、設定画面から暗号化バックアップを保存してください。消去は設定画面の二重確認から行います。
+この実装は [ADR-0010](Book/Volume12_History_and_Decisions/ADR/ADR-0010-encrypted-browser-local-investor-workspace.md) と一致しています。
 
 ## GitHub Pages
 
-公開ビルド:
+公開用成果物を作るには：
 
 ```powershell
 python scripts\build_site.py
 ```
 
-`dist/` には方法論とアプリシェルだけを含みます。`data/private/`、APIキー、実在企業データ、保有情報は含めません。公開版は実データ未取得と明示し、合成データを表示しません。
+`dist/` にはアプリシェル、評価設定、公開用のデータ未取得状態だけが入ります。J-Quants／EDINETの実データ、保有情報、APIキー、ログ、バックアップは含めません。GitHub Pagesには秘密を保持するバックエンドがなく、取得データの再配布権限も未承認だからです。
 
-公開手順:
+公開手順：
 
-1. 専用ブランチで変更
-2. Pull Requestを作成
-3. CIのPython、JavaScript、Windows launcher、公開境界テストをすべて通す
-4. `main` へレビュー経由でマージ
-5. Repository Settings → Pages → SourceでGitHub Actionsを選択
-6. `Deploy GitHub Pages` の完了を確認
+1. 専用ブランチをGitHubへpushします。
+2. Pull Requestを作成し、すべてのCIを通します。
+3. `main`へレビュー付きでマージします。
+4. Repository Settings → Pages → Sourceで「GitHub Actions」を選択します。
+5. `Deploy GitHub Pages` workflowの完了と公開URLを確認します。
 
-`main` への直接pushは禁止です。
+`main`への直接pushは禁止です。公開Pagesは方法論・ローカル起動案内として利用し、実データランキングはWindowsローカル版で使用します。
 
-## テスト
+## テストとビルド
 
 ```powershell
-python scripts\validate_data.py
 python -m unittest discover -s tests -v
+node --test tests\js\*.test.mjs
+python scripts\validate_data.py
 python scripts\build_site.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\windows\test_start_app.ps1
 ```
 
-JavaScript:
+2025年11月8日の結果：Python 96件成功（DPAPI統合1件はCodexの偽装ユーザー環境では明示的にスキップ）、JavaScript 16件成功、Windowsランチャー42項目成功、公開ビルド14ファイル成功。実ユーザー環境ではAPIキー2件の復号と公式API実呼び出しに成功しています。
 
-```powershell
-node --test tests\js\*.test.mjs
-```
-
-最新結果は [最終検証記録](docs/operations/FINAL_VALIDATION_2025-11-05.md) を参照してください。
+詳細は [最終検証記録](docs/operations/FINAL_VALIDATION_2025-11-08.md) を参照してください。
 
 ## 主要ディレクトリ
 
 ```text
-Book/                 永久仕様、ADR、Decision Log、Open Questions
-config/               評価式、Risk、Hard Exclusion、Provider設定
-data/private/         非公開の実データ、ランキング、ログ、バックアップ
-dividendos/           Provider、正規化、共通Schema、評価、更新処理
-docs/                 Design Bible、Architecture、運用、検証記録
-assets/               ブラウザUI、暗号化保管庫、PWA
-tests/                Python、JavaScript、Windows launcherテスト
+Book/          永久仕様、ADR、Decision Log、Open Questions
+config/        スコア、Risk、Hard Exclusion、Provider設定
+dividendos/    Provider、正規化、共通Schema、評価、ランキング
+assets/        日本語UI、暗号化保管庫、PWA
+data/private/  非公開の実データ、ランキング、ログ、バックアップ
+docs/          Design Bible、Architecture、運用・検証記録
+tests/         Python、JavaScript、Windowsランチャーテスト
 ```
 
-## 未完成・制約
+## 既知の制約・未完成事項
 
-- 現在確認できたAPI権限では長期価格履歴、配当専用API、企業行動が不足
-- EDINET XBRL本文の完全な概念正規化は未完成
-- 定性Hard Exclusionの一次資料監視は未完成
-- 銀行・証券・保険・その他金融はv1のCompany Quality対象外
-- J-REIT、ETFは別モデル未承認
-- 正式バックテスト規約と実装は未完成
-- 税引後配当、為替換算、特別配当の正式規約は未完成
-- SBI・楽天・マネックスCSVは実ヘッダー提供まで無効
-- 実データのGitHub Pages公開権限は未承認
-- 自動更新タスクの初回登録は利用者が行う必要あり
+- 無料プランの株価は約12週間遅延し、最新価格ではありません。
+- 7銘柄はHard Exclusion一次証拠の一部が未確認のため、現在はすべて「要確認」です。
+- 4828の最新会社予想配当は未取得で、予想配当利回りを表示しません。
+- EDINETの全XBRL概念、訂正報告、企業行動、重大リスク一次証拠は段階的補完中です。
+- 正式なポイント・イン・タイムのバックテスト規約は未承認のため、バックテストはブロック表示です。
+- 税引後配当、為替換算、特別配当の正式規約は未決です。
+- 実データをGitHub Pagesへ公開する権限は未承認です。
+- GitHub ActionsとPagesの実行・本番URL確認は、GitHub CLIの導入とリポジトリ接続後に必要です。
 
-未取得と未完成は画面上で明示します。これらを完成済みとは扱いません。
-
-## 重要文書
-
-- [AGENTS.md](AGENTS.md)
-- [Investment Constitution](Book/Volume01_Foundation/INVESTMENT_CONSTITUTION.md)
-- [Design Bible](docs/DIVIDENDOS_DESIGN_BIBLE.md)
-- [Software Architecture & Specification](docs/DIVIDENDOS_SOFTWARE_ARCHITECTURE_AND_SPECIFICATION.md)
-- [評価式v1](docs/SCORING_V1.md)
-- [Open Questions](Book/OPEN_QUESTIONS.md)
-- [Operations Runbook](docs/operations/RUNBOOK.md)
-
-DividendOSは投資助言を提供せず、表示情報の正確性、完全性、将来の配当を保証しません。
+未取得・未承認機能を完成済みとは扱いません。DividendOSは投資助言ではなく、表示情報の正確性、完全性、将来の配当や利益を保証しません。

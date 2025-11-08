@@ -226,8 +226,8 @@ def build_private_read_model(
     }
     latest_statements = _latest_statements(canonical, as_of)
     dividend_summaries = _full_year_dividend_summaries(canonical, as_of)
-    prices = {
-        history.company_id: max(history.points, key=lambda point: point.date)
+    price_histories = {
+        history.company_id: history
         for history in canonical.price_histories
         if history.points
     }
@@ -238,7 +238,16 @@ def build_private_read_model(
             continue
         statement = latest_statements.get(company.company_id)
         rank_record = ranked.get(company.company_id, {})
-        price = prices.get(company.company_id)
+        history = price_histories.get(company.company_id)
+        evaluation_price_date = evaluation.get("latest_price_date")
+        price = next(
+            (
+                point
+                for point in (history.points if history is not None else ())
+                if point.date.isoformat() == evaluation_price_date
+            ),
+            None,
+        )
         forecast_dividend = _fact(
             statement,
             "forecast_dividend_per_share_annual",

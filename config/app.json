@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "app_version": "0.5.0-rc.1",
+  "app_version": "0.5.0",
   "release_channel": "private-real-v2",
   "public_data_mode": "public-methodology-only",
   "vault": {

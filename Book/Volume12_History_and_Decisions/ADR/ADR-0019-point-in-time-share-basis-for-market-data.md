@@ -42,9 +42,13 @@ Corporate actions are never guessed from price jumps or future share counts.
 
 ## Consequences
 
-The currently ranked small universe needs a bounded one-time refresh before it
-can be shown again. The refresh is limited to ranking candidates and does not
-restart all-market backfill. Raw price series can have a discontinuity at a
+The ranked small universe received a bounded seven-company refresh on
+2025-11-08; all 1,701 returned observations contained unadjusted OHLC fields.
+The browser read model is pinned to the exact latest price date selected by the
+evaluation, so a newer rejected legacy price cannot reappear as the displayed
+current price. The refresh did not restart all-market backfill.
+
+Raw price series can have a discontinuity at a
 split; a future version may implement point-in-time cumulative adjustment from
 confirmed corporate actions, but that is not a v1 release blocker because the
 affected metric remains unavailable rather than fabricated.
@@ -61,4 +65,3 @@ affected metric remains unavailable rather than fabricated.
 
 Adopt a point-in-time corporate-action adjustment engine only after official
 effective-date data and regression tests are available.
-

@@ -16,6 +16,9 @@ APP_NAME = "DividendOS"
 RUNTIME_DIRECTORIES = ("assets", "config", "dividendos")
 RUNTIME_FILES = (
     ".nojekyll",
+    "AGENTS.md",
+    "Book/Volume01_Foundation/INVESTMENT_CONSTITUTION.md",
+    "Book/Volume12_History_and_Decisions/ADR/ADR-0010-encrypted-browser-local-investor-workspace.md",
     "Configure-API-Keys.cmd",
     "Install-Automatic-Update.cmd",
     "LICENSE",
@@ -32,6 +35,9 @@ RUNTIME_FILES = (
     "sw.js",
     "update_data.py",
     "data/application-status.json",
+    "docs/DIVIDENDOS_DESIGN_BIBLE.md",
+    "docs/DIVIDENDOS_SOFTWARE_ARCHITECTURE_AND_SPECIFICATION.md",
+    "docs/operations/FINAL_VALIDATION_2025-11-08.md",
 )
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".zip"}
 SECRET_ASSIGNMENT = re.compile(

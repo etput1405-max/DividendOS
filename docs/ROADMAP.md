@@ -10,6 +10,20 @@ The Investment Constitution and approved specification hierarchy take
 precedence. Roadmap order never resolves an Open Question or authorizes a
 production formula that has not been approved in the Requirements Registry.
 
+## Current delivery checkpoint — 2025-11-08
+
+- Local real-data Ranking and Company Detail: operational for seven explicitly
+  confidence-labeled companies; 4,418 companies are evaluated.
+- Point-in-time share basis: protected by unadjusted-price policy and exact
+  evaluation/display date alignment.
+- Windows launcher, encrypted investor workspace, portable release, and daily
+  task: implemented and locally validated.
+- Public Pages: application shell only; licensed/private real data remains
+  excluded pending OQ-0022.
+- Next release gate: connect the GitHub repository, run hosted Actions, deploy
+  Pages, and record the resulting URL without weakening the private-data
+  boundary.
+
 ## Sprint 1 — Foundation
 
 Status: **in progress**
