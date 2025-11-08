@@ -24,7 +24,8 @@ Profile: private local real-data v1
 | 390px mobile browser | PASS |
 | Browser warnings/errors | PASS — 0 observed |
 | Daily task registration | PASS — 06:30 as Taiga |
-| Hosted Actions / Pages | NOT RUN |
+| Hosted CI | PASS — PR and main runs succeeded |
+| Hosted Pages | PASS — public data-empty shell deployed and smoke-tested |
 
 ## Live data verification
 
@@ -121,10 +122,24 @@ the last-known-good data remained intact. The production task has a two-hour
 limit and bounded five-company acquisition batches, but its first complete
 scheduled execution must still be recorded.
 
-## Remaining blockers
+## Hosted release verification
 
-- Git for Windows and GitHub CLI are unavailable, so no branch push, PR,
-  hosted Actions run, Pages deployment, or production URL was verified.
+Pull request [#1](https://github.com/etput1405-max/DividendOS/pull/1) passed the
+hosted CI workflow and was merged to `main` through the required PR path. The
+post-merge CI run also succeeded. GitHub Pages was enabled with GitHub Actions
+as its build source, and both the Pages build and deploy jobs succeeded.
+
+The public site at
+<https://etput1405-max.github.io/DividendOS/> was then requested directly.
+HTML, JavaScript, CSS, manifest, Service Worker, and public application-status
+JSON each returned HTTP 200 with appropriate content types. Headless Chrome
+rendered the application successfully and reported no severe JavaScript error
+indicator. The deployed application-status remains data-empty as required by
+ADR-0010; no Provider record, API key, holding, private log, or backup is
+published.
+
+## Remaining constraints
+
 - J-Quants/EDINET real-data publication permission is not approved; Pages must
   stay data-empty under ADR-0010 and OQ-0022.
 - Formal point-in-time backtest, tax/FX conventions, full corporate actions,
@@ -133,6 +148,7 @@ scheduled execution must still be recorded.
 ## Verdict
 
 DividendOS 0.5.0 is verified for private local real-data operation within the
-explicit free-plan and evidence limits. It is not verified as a hosted public
-real-data service. Do not use the words “fully completed public production”
-until hosted checks pass and OQ-0022 is resolved.
+explicit free-plan and evidence limits. Its data-empty public shell is also
+verified as hosted production at the recorded URL. It is not a hosted public
+real-data service; that status remains prohibited until OQ-0022 and publication
+rights are resolved.

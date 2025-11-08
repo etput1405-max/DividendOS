@@ -23,12 +23,15 @@
   85-day delayed price labeling, and zero browser console warnings/errors.
 - Verified 96 Python tests (one explicit DPAPI sandbox skip), 16 JavaScript
   tests, 42 Windows launcher assertions, and a 14-file Pages build.
+- Passed hosted CI on the release PR and `main`, then deployed and smoke-tested
+  the data-empty public shell at
+  <https://etput1405-max.github.io/DividendOS/>.
 
 This release is operational for private local use with the recorded data and
 evidence limits. It does not authorize public redistribution of Provider data,
 does not claim current free-plan prices, and does not enable the unapproved
-point-in-time backtest. Hosted Actions and Pages deployment remain external
-release steps.
+point-in-time backtest. The hosted public shell is operational, while the
+real-data application remains private-local by design.
 
 ## DividendOS 0.3.0 foundation-local — 2025-11-05
 
