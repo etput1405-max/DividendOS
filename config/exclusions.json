@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "rule_version": "dividendos-evaluation-v2.0.0",
+  "ranking_policy": "exclude_when_triggered_or_required_rule_unknown",
+  "rules": [
+    {"id": "planned_zero_dividend", "required": true, "evidence": "latest_company_forecast"},
+    {"id": "planned_delisting", "required": true, "evidence": "verified_primary_disclosure"},
+    {"id": "going_concern_uncertainty", "required": true, "evidence": "verified_filing_or_audit"},
+    {"id": "serious_accounting_fraud", "required": true, "evidence": "verified_regulator_or_company_disclosure"},
+    {"id": "serious_accounting_problem", "required": true, "evidence": "verified_audit_or_primary_disclosure"},
+    {"id": "extreme_financial_deterioration", "required": true, "evidence": "latest_canonical_financials", "equity_ratio_lte": 0.0}
+  ]
+}

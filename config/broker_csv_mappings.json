@@ -1,0 +1,39 @@
+{
+  "config_version": "1.0.0",
+  "profiles": {
+    "canonical-v1": {
+      "display_name": "DividendOS Canonical CSV v1",
+      "status": "active",
+      "passthrough": true,
+      "encoding_candidates": [
+        "utf-8-sig",
+        "utf-8"
+      ],
+      "evidence": "config/free_data_sources.json"
+    },
+    "sbi-securities": {
+      "display_name": "SBI Securities",
+      "status": "requires_sample",
+      "passthrough": false,
+      "encoding_candidates": [],
+      "datasets": {},
+      "evidence": "OQ-0020"
+    },
+    "rakuten-securities": {
+      "display_name": "Rakuten Securities",
+      "status": "requires_sample",
+      "passthrough": false,
+      "encoding_candidates": [],
+      "datasets": {},
+      "evidence": "OQ-0020"
+    },
+    "monex-securities": {
+      "display_name": "Monex Securities",
+      "status": "requires_sample",
+      "passthrough": false,
+      "encoding_candidates": [],
+      "datasets": {},
+      "evidence": "OQ-0020"
+    }
+  }
+}

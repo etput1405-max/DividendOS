@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dividendos.local/schemas/provenance-envelope-0.1.0.json",
+  "title": "DividendOS Provenance Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "retrieved_at", "source_as_of", "generated_at", "rule_version", "config_version", "build_id", "checksum", "data_quality_status", "records"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "provider": {"type": "string"},
+    "retrieved_at": {"type": "string"},
+    "source_as_of": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "rule_version": {"type": "string"},
+    "config_version": {"type": "string"},
+    "build_id": {"type": "string"},
+    "checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "data_quality_status": {"enum": ["unvalidated", "valid", "warning", "invalid", "quarantined"]},
+    "records": {"type": "array"}
+  }
+}

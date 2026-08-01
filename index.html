@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DividendOS — 年間配当収入を中心に、企業品質・買い場・リスクを分離して管理する長期配当投資OS">
+  <meta name="theme-color" content="#0b1210">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'">
+  <title>DividendOS</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icons/dividendos.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へ移動</a>
+  <div class="app-frame">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <a class="brand" href="#ranking" data-nav="ranking" aria-label="DividendOS 投資判断ランキング">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span><strong>DividendOS</strong><small>Income-first OS</small></span>
+      </a>
+      <nav class="nav-list">
+        <button type="button" data-view-target="ranking" aria-current="page"><span>01</span>投資判断</button>
+        <button type="button" data-view-target="dashboard"><span>02</span>配当収入</button>
+        <button type="button" data-view-target="companies"><span>03</span>企業詳細</button>
+        <button type="button" data-view-target="portfolio"><span>04</span>ポートフォリオ</button>
+        <button type="button" data-view-target="watchlist"><span>05</span>ウォッチリスト</button>
+        <button type="button" data-view-target="backtest"><span>06</span>バックテスト</button>
+        <button type="button" data-view-target="coverage"><span>07</span>データ品質</button>
+        <button type="button" data-view-target="settings"><span>08</span>設定</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <p>Private by design<small>AIはスコアを決定しません</small></p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="mobile-menu" type="button" id="mobile-menu" aria-label="メニューを開閉" aria-expanded="false">☰</button>
+        <div class="breadcrumb"><span>DIVIDENDOS</span><strong id="current-view-name">投資判断ランキング</strong></div>
+        <div class="topbar-actions">
+          <span class="network-state" id="network-state"><i></i><span>オンライン</span></span>
+          <button class="mode-button" type="button" id="vault-action"><span id="mode-label">ローカル運用</span><strong id="vault-action-label">保管庫を開く</strong></button>
+        </div>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+        <section class="view" data-view="dashboard" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INCOME COMMAND CENTER</p>
+              <h1>配当収入を、<br><em>仕組みで育てる。</em></h1>
+              <p class="page-lead">企業の品質と買い場を混ぜず、リスクを独立して監視します。表示値の出所と不足を隠しません。</p>
+            </div>
+            <div class="as-of-card">
+              <span>DATA STATUS</span>
+              <strong id="as-of">読込中</strong>
+              <small id="source-label">—</small>
+            </div>
+          </div>
+          <div class="demo-banner" id="mode-banner" role="status"></div>
+          <section class="kpi-grid" id="dashboard-kpis" aria-label="主要KPI"></section>
+          <div class="dashboard-grid">
+            <section class="panel panel-wide">
+              <div class="panel-head">
+                <div><p class="eyebrow">INCOME BY CURRENCY</p><h2>通貨別の年間配当収入</h2></div>
+                <span class="method-chip">通貨間は合算しません</span>
+              </div>
+              <div id="income-bars" class="income-bars"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><p class="eyebrow">DECISION BOUNDARIES</p><h2>判断軸の状態</h2></div></div>
+              <div id="boundary-status" class="boundary-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><p class="eyebrow">NEXT ACTION</p><h2>次に確認すること</h2></div></div>
+              <div id="next-actions" class="action-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" data-view="ranking">
+          <div class="ranking-hero">
+            <div>
+              <p class="eyebrow">DIVIDEND GROWTH × VALUE</p>
+              <h1>高配当・連続増配株の<br><em>買い時を逃さない。</em></h1>
+              <p>企業品質600点と買い場400点を独立採点し、表示用の投資優先指数で候補を並べます。Riskは減点せず、投資保留として最優先表示します。</p>
+            </div>
+            <div class="as-of-card">
+              <span>最終評価日</span>
+              <strong id="ranking-as-of">読込中</strong>
+              <small id="ranking-source">—</small>
+              <small id="ranking-price-basis">株価基準日を確認中</small>
+            </div>
+          </div>
+
+          <section class="alert-strip" id="ranking-alerts" aria-label="買い時とRiskの通知"></section>
+
+          <section class="ranking-controls" aria-label="ランキング絞り込み">
+            <label class="search-field ranking-search"><span>銘柄検索</span><input id="ranking-search" type="search" placeholder="コード / 企業名"></label>
+            <label class="field compact">並び順
+              <select id="ranking-dimension">
+                <option value="priority_index">投資優先指数</option>
+                <option value="company_quality">企業品質</option>
+                <option value="buying_opportunity">買い場</option>
+                <option value="dividend_yield">予想配当利回り</option>
+                <option value="margin_of_safety">割安率</option>
+                <option value="consecutive_growth_years">連続増配年数</option>
+              </select>
+            </label>
+            <label class="field compact">業種
+              <select id="ranking-sector"><option value="all">すべて</option></select>
+            </label>
+            <label class="field compact">Risk
+              <select id="ranking-risk">
+                <option value="all">すべて</option>
+                <option value="none">警告なし</option>
+                <option value="present">警告あり</option>
+                <option value="hold">投資保留</option>
+              </select>
+            </label>
+            <label class="field compact">判断状態
+              <select id="ranking-state">
+                <option value="all">すべて</option>
+                <option value="investment_candidate">投資候補</option>
+                <option value="conditional_candidate">条件付き候補</option>
+                <option value="evidence_required">要確認</option>
+                <option value="investment_hold">投資保留</option>
+              </select>
+            </label>
+            <label class="field compact">最低利回り
+              <span class="suffix-input"><input id="ranking-min-yield" type="number" min="0" max="30" step="0.1" inputmode="decimal" placeholder="0.0"><b>%</b></span>
+            </label>
+          </section>
+
+          <div class="truth-note"><strong>架空値を表示しません</strong><span>一次情報で確認済みのHard Exclusionだけを除外します。未確認項目や欠損値は、要確認・データ信頼度・未取得として明示します。</span></div>
+          <div class="ranking-summary" id="ranking-summary" role="status"></div>
+
+          <section class="panel ranking-table-panel">
+            <div class="table-wrap"><table class="data-table ranking-table">
+              <thead><tr>
+                <th>順位</th><th>企業</th><th>投資優先</th><th>株価・利回り</th>
+                <th>増配実績</th><th>割安度</th><th>品質 / 買い場</th><th>Risk・更新</th>
+              </tr></thead>
+              <tbody id="ranking-body"></tbody>
+            </table></div>
+          </section>
+          <div class="ranking-cards" id="ranking-cards"></div>
+        </section>
+
+        <section class="view" data-view="companies" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">POINT-IN-TIME EVIDENCE</p><h1>企業詳細</h1><p>実データの取得元、更新日時、算定不能理由を確認できます。</p></div>
+            <label class="search-field"><span>企業を検索</span><input id="company-search" type="search" placeholder="銘柄コード / 企業名"></label>
+          </div>
+          <div class="company-grid" id="company-grid"></div>
+        </section>
+
+        <section class="view" data-view="portfolio" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">PRIVATE INCOME LEDGER</p><h1>ポートフォリオ</h1><p>保有情報は暗号化してこのブラウザ内だけに保存します。</p></div>
+            <button class="primary-button private-only" id="add-holding" type="button">＋ 保有銘柄を追加</button>
+          </div>
+          <div id="portfolio-content"></div>
+        </section>
+
+        <section class="view" data-view="watchlist" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">RESEARCH QUEUE</p><h1>ウォッチリスト</h1><p>気になる企業と確認メモだけを保存します。未承認スコアは作りません。</p></div>
+            <button class="primary-button private-only" id="add-watchlist" type="button">＋ 企業を追加</button>
+          </div>
+          <div id="watchlist-content"></div>
+        </section>
+
+        <section class="view" data-view="backtest" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">RESEARCH SAFETY GATE</p><h1>バックテスト</h1><p>誤った検証結果を投資ルールにしないため、必要条件を満たすまで実行しません。</p></div>
+            <span class="status-pill status-blocked">BLOCKED</span>
+          </div>
+          <section class="gate-panel">
+            <div class="gate-icon" aria-hidden="true">×</div>
+            <div>
+              <p class="eyebrow">OQ-0008 OPEN</p>
+              <h2>ポイント・イン・タイム検証仕様が未承認です</h2>
+              <p>上場廃止、企業行動、税・手数料、当時点財務、ユニバース履歴、先読み・生存者バイアスの扱いが決まるまで、成績を表示しません。</p>
+              <ul class="check-list">
+                <li>当時点データ契約と訂正履歴</li>
+                <li>上場廃止を含む投資ユニバース</li>
+                <li>配当・分割・併合の企業行動調整</li>
+                <li>検証期間、比較対象、費用・税の規約</li>
+              </ul>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" data-view="coverage" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">NO HIDDEN MISSINGNESS</p><h1>データ品質</h1><p>取得できていない値をゼロにせず、対応状況と鮮度を開示します。</p></div>
+            <span class="status-pill" id="coverage-pill">確認中</span>
+          </div>
+          <div id="coverage-content"></div>
+        </section>
+
+        <section class="view" data-view="settings" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">CONTROL PLANE</p><h1>設定</h1><p>暗号化保管庫、バックアップ、アプリ情報を管理します。</p></div>
+          </div>
+          <div id="settings-content"></div>
+        </section>
+      </main>
+      <footer><span>DividendOS</span><span>Evidence over predictions</span><span id="app-version">version —</span></footer>
+    </div>
+  </div>
+
+  <dialog id="vault-dialog" class="modal">
+    <form method="dialog" id="vault-form">
+      <button class="icon-button modal-close" value="cancel" aria-label="閉じる">×</button>
+      <p class="eyebrow" id="vault-dialog-eyebrow">PRIVATE VAULT</p>
+      <h2 id="vault-dialog-title">暗号化保管庫を開く</h2>
+      <p id="vault-dialog-copy">パスフレーズは端末に保存されません。</p>
+      <label class="field">パスフレーズ<input name="passphrase" type="password" autocomplete="current-password" required minlength="12"></label>
+      <label class="field create-only">パスフレーズ（確認）<input name="confirmation" type="password" autocomplete="new-password" minlength="12"></label>
+      <p class="form-error" id="vault-error" role="alert"></p>
+      <div class="modal-actions"><button value="cancel" class="secondary-button">キャンセル</button><button id="vault-submit" value="default" class="primary-button">開く</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="holding-dialog" class="modal">
+    <form method="dialog" id="holding-form">
+      <button class="icon-button modal-close" value="cancel" aria-label="閉じる">×</button>
+      <p class="eyebrow">PRIVATE PORTFOLIO</p><h2 id="holding-title">保有銘柄を追加</h2>
+      <input name="id" type="hidden">
+      <div class="form-grid">
+        <label class="field">銘柄コード<input name="ticker" required maxlength="24"></label>
+        <label class="field">企業名<input name="name" required maxlength="120"></label>
+        <label class="field">通貨<select name="currency" id="holding-currency"></select></label>
+        <label class="field">保有数量<input name="shares" type="number" required min="0" step="any"></label>
+        <label class="field">平均取得単価<input name="average_cost" type="number" required min="0" step="any"></label>
+        <label class="field">1株年間配当<input name="annual_dividend_per_share" type="number" required min="0" step="any"></label>
+      </div>
+      <label class="field">メモ<textarea name="note" rows="3" maxlength="500"></textarea></label>
+      <p class="input-note">配当は税引前の入力値として扱います。会社予想・実績・特別配当の区分は現在未対応です。</p>
+      <p class="form-error" id="holding-error" role="alert"></p>
+      <div class="modal-actions"><button value="cancel" class="secondary-button">キャンセル</button><button value="default" class="primary-button">保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="watchlist-dialog" class="modal">
+    <form method="dialog" id="watchlist-form">
+      <button class="icon-button modal-close" value="cancel" aria-label="閉じる">×</button>
+      <p class="eyebrow">PRIVATE WATCHLIST</p><h2>確認対象を追加</h2>
+      <label class="field">銘柄コード<input name="ticker" required maxlength="24"></label>
+      <label class="field">企業名<input name="name" required maxlength="120"></label>
+      <label class="field">確認メモ<textarea name="note" rows="4" maxlength="500"></textarea></label>
+      <p class="form-error" id="watchlist-error" role="alert"></p>
+      <div class="modal-actions"><button value="cancel" class="secondary-button">キャンセル</button><button value="default" class="primary-button">保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="company-dialog" class="modal modal-wide">
+    <form method="dialog">
+      <button class="icon-button modal-close" value="cancel" aria-label="閉じる">×</button>
+      <div id="company-detail"></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input id="backup-import" type="file" accept="application/json,.json" hidden>
+  <input id="holdings-import" type="file" accept="text/csv,.csv" hidden>
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

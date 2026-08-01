@@ -1,0 +1,18 @@
+DividendOS - Windows Quick Start
+
+1. Right-click the ZIP file and select "Extract All".
+2. Open the extracted DividendOS folder.
+3. Run Configure-API-Keys.cmd.
+4. Run Update-Data-Now.cmd.
+5. Run Install-Automatic-Update.cmd once.
+6. Run Start-DividendOS.cmd.
+
+Keep the black launcher window open while using DividendOS.
+Press Ctrl+C in that window to stop the application.
+
+Important:
+- Do not run the CMD files inside the ZIP preview.
+- API keys are not included in this package.
+- Real company data is downloaded privately after extraction.
+- If data cannot be obtained, DividendOS displays missing data and never
+  substitutes sample values.

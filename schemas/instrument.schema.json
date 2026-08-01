@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dividendos.local/schemas/instrument-0.1.0.json",
+  "title": "DividendOS Instrument",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["code", "company_name", "instrument_type", "sector", "industry", "scoring_model", "model_version", "supported", "unsupported_reason"],
+  "properties": {
+    "code": {"type": "string", "minLength": 1},
+    "company_name": {"type": "string", "minLength": 1},
+    "instrument_type": {"enum": ["common_stock", "etf", "etn", "reit", "preferred_stock", "foreign_stock", "other"]},
+    "sector": {"type": ["string", "null"]},
+    "industry": {"type": ["string", "null"]},
+    "scoring_model": {"type": "string", "minLength": 1},
+    "model_version": {"type": ["string", "null"]},
+    "supported": {"type": "boolean"},
+    "unsupported_reason": {"type": ["string", "null"]}
+  }
+}

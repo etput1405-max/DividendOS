@@ -1,0 +1,6 @@
+{
+  "schema_version": "0.3.0",
+  "rule_version": "dividendos-evaluation-v2.0.0",
+  "config_version": "0.4.0",
+  "publication_contract": "private-local-real-data-and-public-fixtures-only"
+}
