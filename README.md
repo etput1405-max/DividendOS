@@ -131,6 +131,9 @@ python scripts\build_site.py
 
 `main`への直接pushは禁止です。公開Pagesは方法論・ローカル起動案内として利用し、実データランキングはWindowsローカル版で使用します。
 
+公開済みURL：<https://etput1405-max.github.io/DividendOS/>
+2025年11月8日にGitHub Actions、Pagesビルド、デプロイ、主要静的ファイルのHTTP 200、Chrome描画を確認済みです。公開版は設計どおり実データを含まない公開シェルです。
+
 ## テストとビルド
 
 ```powershell
@@ -166,6 +169,6 @@ tests/         Python、JavaScript、Windowsランチャーテスト
 - 正式なポイント・イン・タイムのバックテスト規約は未承認のため、バックテストはブロック表示です。
 - 税引後配当、為替換算、特別配当の正式規約は未決です。
 - 実データをGitHub Pagesへ公開する権限は未承認です。
-- GitHub ActionsとPagesの実行・本番URL確認は、GitHub CLIの導入とリポジトリ接続後に必要です。
+- 公開URLは稼働確認済みですが、実データランキングはライセンスと秘密情報の境界上、Windowsローカル版だけで利用できます。
 
 未取得・未承認機能を完成済みとは扱いません。DividendOSは投資助言ではなく、表示情報の正確性、完全性、将来の配当や利益を保証しません。
