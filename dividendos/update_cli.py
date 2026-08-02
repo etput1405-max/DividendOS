@@ -105,6 +105,9 @@ def _load_update_config(path: Path) -> dict[str, int]:
             "jquants_request_interval_seconds": int(
                 jquants["request_interval_seconds"]
             ),
+            "jquants_master_maximum_lookback_calendar_days": int(
+                jquants["master_maximum_lookback_calendar_days"]
+            ),
             "jquants_target_history_calendar_days": int(
                 jquants["target_history_calendar_days"]
             ),
@@ -394,6 +397,9 @@ def run_update(
                         ],
                         request_interval_seconds=runtime_update_config[
                             "jquants_request_interval_seconds"
+                        ],
+                        maximum_master_lookback_days=runtime_update_config[
+                            "jquants_master_maximum_lookback_calendar_days"
                         ],
                         target_security_codes=jquants_target_codes,
                         maximum_target_history_days=runtime_update_config[

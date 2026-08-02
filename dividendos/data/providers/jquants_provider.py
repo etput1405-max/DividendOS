@@ -31,6 +31,7 @@ JQUANTS_API_BASE_URL = "https://api.jquants.com/v2"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_RETRIES = 3
 DEFAULT_REQUEST_INTERVAL_SECONDS = 0.25
+DEFAULT_MASTER_LOOKBACK_DAYS = 7
 Transport = Callable[[str, Mapping[str, str], float], bytes]
 
 
@@ -71,6 +72,7 @@ class JQuantsProvider:
         availability_lag_days: int = 0,
         maximum_price_range_days: int = 7,
         maximum_financial_range_days: int = 7,
+        maximum_master_lookback_days: int = DEFAULT_MASTER_LOOKBACK_DAYS,
         target_security_codes: Iterable[str] = (),
         maximum_target_history_days: int = 365,
         sleeper: Callable[[float], None] = time.sleep,
@@ -91,6 +93,10 @@ class JQuantsProvider:
             raise ProviderConfigurationError(
                 "J-Quants financial range limit must be positive"
             )
+        if maximum_master_lookback_days < 0:
+            raise ProviderConfigurationError(
+                "J-Quants master lookback cannot be negative"
+            )
         if maximum_price_range_days <= 0:
             raise ProviderConfigurationError(
                 "J-Quants price range limit must be positive"
@@ -110,6 +116,7 @@ class JQuantsProvider:
         self._availability_lag_days = availability_lag_days
         self._maximum_price_range_days = maximum_price_range_days
         self._maximum_financial_range_days = maximum_financial_range_days
+        self._maximum_master_lookback_days = maximum_master_lookback_days
         self._target_security_codes = tuple(
             (
                 value + "0"
@@ -262,6 +269,80 @@ class JQuantsProvider:
             self._api_filters(filters),
         )
 
+    @staticmethod
+    def _master_record_date(record: Mapping[str, Any]) -> date | None:
+        raw = record.get("Date")
+        if isinstance(raw, datetime):
+            return raw.date()
+        if isinstance(raw, date):
+            return raw
+        text = str(raw or "").strip()
+        for pattern in ("%Y-%m-%d", "%Y%m%d"):
+            try:
+                return datetime.strptime(text, pattern).date()
+            except ValueError:
+                continue
+        return None
+
+    def _fetch_master_as_of(
+        self,
+        requested_as_of: date,
+        notices: list[ProviderNotice],
+    ) -> list[dict[str, Any]]:
+        rejected_future_rows = 0
+        for offset in range(self._maximum_master_lookback_days + 1):
+            query_date = requested_as_of - timedelta(days=offset)
+            records = self.fetch_listed_companies(date=self._date_text(query_date))
+            future_rows = [
+                record
+                for record in records
+                if (
+                    (record_date := self._master_record_date(record)) is not None
+                    and record_date > requested_as_of
+                )
+            ]
+            if future_rows:
+                rejected_future_rows += len(future_rows)
+                continue
+            if not records:
+                continue
+            if rejected_future_rows:
+                notices.append(
+                    ProviderNotice(
+                        "JQUANTS_FUTURE_MASTER_REJECTED",
+                        (
+                            "J-Quants returned future-dated company master rows; "
+                            f"{rejected_future_rows} rows were rejected"
+                        ),
+                        "listed_companies",
+                    )
+                )
+            if offset:
+                notices.append(
+                    ProviderNotice(
+                        "JQUANTS_MASTER_DATE_FALLBACK",
+                        (
+                            "J-Quants company master used the latest non-future "
+                            f"query date {query_date.isoformat()}"
+                        ),
+                        "listed_companies",
+                    )
+                )
+            return records
+        if rejected_future_rows:
+            notices.append(
+                ProviderNotice(
+                    "JQUANTS_FUTURE_MASTER_REJECTED",
+                    (
+                        "J-Quants returned only future-dated company master "
+                        f"rows within the bounded lookback; {rejected_future_rows} "
+                        "rows were rejected"
+                    ),
+                    "listed_companies",
+                )
+            )
+        return []
+
     def fetch_daily_prices(self, **filters: Any) -> list[dict[str, Any]]:
         if self._client is not None:
             return self._call_client(
@@ -367,7 +448,7 @@ class JQuantsProvider:
 
         if "listed_companies" in requested or "companies" in requested:
             try:
-                records = self.fetch_listed_companies(date=self._date_text(request.as_of))
+                records = self._fetch_master_as_of(request.as_of, notices)
                 batches.append(ProviderBatch("listed_companies", tuple(records)))
             except ProviderError as exc:
                 records = []

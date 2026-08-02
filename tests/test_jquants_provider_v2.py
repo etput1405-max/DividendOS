@@ -1,6 +1,7 @@
 import json
 import unittest
 from datetime import date
+from urllib.parse import parse_qs, urlparse
 
 from dividendos.data.providers import JQuantsProvider, ProviderRequest
 
@@ -22,7 +23,44 @@ class RecordingTransport:
         return json.dumps({"data": data}).encode("utf-8")
 
 
+class WeekendMasterTransport(RecordingTransport):
+    def __call__(self, url, headers, timeout):
+        self.calls.append((url, dict(headers), timeout))
+        if "equities/master" not in url:
+            return json.dumps({"data": []}).encode("utf-8")
+        query_date = parse_qs(urlparse(url).query)["date"][0]
+        record_date = "2025-11-10" if query_date == "20251108" else "2025-11-07"
+        data = [{"Date": record_date, "Code": "12340", "CoName": "Test"}]
+        return json.dumps({"data": data}).encode("utf-8")
+
+
 class JQuantsProviderV2Tests(unittest.TestCase):
+    def test_future_dated_weekend_master_falls_back_without_lookahead(self):
+        transport = WeekendMasterTransport()
+        provider = JQuantsProvider(
+            api_key="secret-test-value",
+            transport=transport,
+            request_interval_seconds=0,
+            maximum_master_lookback_days=2,
+            sleeper=lambda _: None,
+        )
+
+        snapshot = provider.fetch(
+            ProviderRequest(
+                as_of=date(2025, 11, 8),
+                datasets=("listed_companies",),
+            )
+        )
+
+        records = snapshot.records_for("listed_companies")
+        self.assertEqual([record["Date"] for record in records], ["2025-11-07"])
+        urls = [url for url, _, _ in transport.calls]
+        self.assertTrue(any("date=20251108" in url for url in urls))
+        self.assertTrue(any("date=20251107" in url for url in urls))
+        notice_codes = {notice.code for notice in snapshot.notices}
+        self.assertIn("JQUANTS_FUTURE_MASTER_REJECTED", notice_codes)
+        self.assertIn("JQUANTS_MASTER_DATE_FALLBACK", notice_codes)
+
     def test_fetch_uses_header_secret_and_returns_explicit_unsupported_notices(self):
         transport = RecordingTransport()
         provider = JQuantsProvider(

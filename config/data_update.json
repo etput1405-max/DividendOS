@@ -9,6 +9,7 @@
       "expected_lag_days": 84,
       "maximum_calls_per_minute": 5,
       "request_interval_seconds": 13,
+      "master_maximum_lookback_calendar_days": 7,
       "target_history_calendar_days": 365
     },
     "edinet": {

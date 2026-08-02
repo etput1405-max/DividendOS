@@ -26,6 +26,10 @@
 - Passed hosted CI on the release PR and `main`, then deployed and smoke-tested
   the data-empty public shell at
   <https://etput1405-max.github.io/DividendOS/>.
+- Verified the registered Windows update action with two bounded live runs,
+  both exit code 0; ranking coverage expanded from 7 to 15 companies.
+- Rejected a weekend J-Quants master response dated after evaluation `as_of`,
+  added a paced backward lookup, and live-verified zero future company rows.
 
 This release is operational for private local use with the recorded data and
 evidence limits. It does not authorize public redistribution of Provider data,

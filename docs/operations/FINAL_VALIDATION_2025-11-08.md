@@ -11,9 +11,9 @@ Profile: private local real-data v1
 | Credential status | PASS — J-Quants and EDINET configured |
 | Live API capability audit | PASS within recorded entitlement |
 | Private canonical data | PASS — 4,418 companies preserved |
-| Real-data ranking | PASS — 7 ranked companies |
+| Real-data ranking | PASS — 15 ranked companies |
 | Price basis | PASS — unadjusted, 2025-08-15, 85-day delay |
-| Python tests | PASS — 96, 0 failures, 1 explicit sandbox skip |
+| Python tests | PASS — 97, 0 failures, 1 explicit sandbox skip |
 | JavaScript tests | PASS — 16, 0 failures |
 | Windows launcher | PASS — 42 assertions |
 | Public-data validation | PASS |
@@ -23,7 +23,7 @@ Profile: private local real-data v1
 | Desktop browser | PASS |
 | 390px mobile browser | PASS |
 | Browser warnings/errors | PASS — 0 observed |
-| Daily task registration | PASS — 06:30 as Taiga |
+| Daily update task | PASS — manual production run exit 0; daily 06:30 retained |
 | Hosted CI | PASS — PR and main runs succeeded |
 | Hosted Pages | PASS — public data-empty shell deployed and smoke-tested |
 
@@ -35,22 +35,23 @@ financial-detail endpoints were denied and remain unavailable. EDINET document
 list authentication succeeded. Credential and record values were not emitted
 by the audit.
 
-A bounded two-batch refresh acquired 1,701 unadjusted price observations for
-the seven existing ranking candidates. No full-market or full-period backfill
-was run.
+A bounded two-batch refresh initially acquired 1,701 unadjusted price
+observations for seven ranking candidates. Two subsequent five-company
+automatic-update batches expanded sufficient ranking coverage to 15 companies.
+No full-market or full-period backfill was run.
 
 ## Ranking verification
 
 The final private read model reports:
 
 - 4,418 companies evaluated;
-- 7 companies ranked;
-- Investment Priority Index range 40.8–67.1;
+- 15 companies ranked;
+- Investment Priority Index range 40.8–71.1;
 - Company Quality and Buying Opportunity shown separately;
-- all seven labeled `要確認` because primary Hard Exclusion evidence remains
+- all 15 labeled `要確認` because primary Hard Exclusion evidence remains
   partly unresolved;
-- six calculable forecast dividend yields between approximately 4.01% and
-  6.15%; one missing yield remains `未取得`;
+- 14 carry high data confidence and one carries medium confidence;
+- missing forecast yields remain `未取得` and are not zero-filled;
 - all displayed prices dated 2025-08-15 with an 85-day delay.
 
 The browser displayed ranking, filters, data-confidence labels, price basis,
@@ -113,14 +114,35 @@ The final SHA-256 is stored in the companion `.zip.sha256.txt` artifact so the
 archive does not contain a self-referential checksum.
 
 The owner-scoped scheduled task `DividendOS Data Update` was registered for
-daily 06:30 execution while the user is logged on. Its first scheduled run has
-not occurred and is therefore pending.
+daily 06:30 execution while the user is logged on. The registered action was
+manually triggered at 22:08 and completed at 22:11 with exit code 0. It created
+backup `20251108-220806`, preserved 4,418 evaluated companies, and expanded the
+ranking from 7 to 11 companies. A corrective run after the point-in-time master
+fix completed at 22:31 with exit code 0 and expanded the ranking to 15. The next
+automatic trigger remains 2025-11-09 06:30 JST.
 
 An isolated no-provider update reproduced CI's safe degradation behavior. A
 local full-corpus update attempt was stopped at the 120-second test boundary;
 the last-known-good data remained intact. The production task has a two-hour
-limit and bounded five-company acquisition batches, but its first complete
-scheduled execution must still be recorded.
+limit and bounded five-company acquisition batches. The production action is
+now verified as restartable, backed up before mutation, and successful with
+explicit warnings for unavailable Provider datasets.
+
+## Weekend company-master point-in-time correction
+
+The first production task run exposed a future-dated J-Quants company master:
+the 2025-11-08 weekend query returned 2025-11-10 rows. Although company names
+did not directly determine scores, accepting those records would violate the
+no-lookahead boundary. The Provider now rejects future-dated master responses
+and performs a configured, paced backward lookup without rewriting the source
+date. The live corrective run accepted 4,416 rows dated 2025-11-07 and two
+older valid rows; future company rows are now zero.
+
+All 15 ranked evaluations use financial disclosures no later than 2025-11-08
+and prices no later than the free-plan cutoff. Their displayed price date is
+2025-08-15. The canonical cache may retain later disclosures for a later
+evaluation date, but evaluation and read-model selectors exclude them until
+their disclosure date is in scope.
 
 ## Hosted release verification
 
